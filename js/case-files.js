@@ -26,6 +26,7 @@ let caseItem = null;
 let org = 'court';
 let currentGenMethod = 'material';          // 当前生成方式
 let selectedMaterialIds = new Set();       // 左栏选中的材料
+let historyDocMaterials = [];              // V1.3.38: 历史文书虚拟材料（不写回 caseItem.files）
 let stepData = {};                          // 分步生成的数据 { stepId: { items, materials } }
 let stepStates = [];                        // 每步状态: waiting/current/done
 let stepsConfig = [];                       // 步骤配置
@@ -625,9 +626,36 @@ function applyListGenParams() {
 }
 
 // ===== 左栏 - 材料树 =====
+// V1.3.38: 历史文书版本映射为虚拟材料（只读来源，不写回 caseItem.files，刷新后仍在）
+function refreshHistoryDocMaterials() {
+    if (typeof caseItem === 'undefined' || !caseItem) { historyDocMaterials = []; return; }
+    const docTypes = (typeof getCurrentDocTypes === 'function') ? getCurrentDocTypes() : {};
+    historyDocMaterials = getAllDocumentVersions(caseItem.id).map(v => {
+        const name = (v.config && v.config.workflowName) || docTypes[v.docType]?.name || '法律文书';
+        const versionNo = v.versionTotal - v.versionIndex + 1;
+        return {
+            id: `histdoc_${v.versionId}`,
+            name: `${name}_v${versionNo}.txt`,
+            category: '历史文书',
+            parseStatus: 'success',
+            ocrStatus: 'done',
+            estimatedTokens: Math.max(1, (v.content || '').length),
+            updatedAt: v.createdAt,
+            versionId: v.versionId,
+            isHistoryDoc: true
+        };
+    });
+}
+
+// V1.3.38: 材料全集 = 案件材料 + 历史文书虚拟材料（供渲染、全选、生成上下文共用）
+function getAllMaterials() {
+    return [...((caseItem && caseItem.files) || []), ...historyDocMaterials];
+}
+
 function renderMaterialTree() {
     const tree = document.getElementById('materialTree');
-    const files = caseItem.files || [];
+    refreshHistoryDocMaterials();
+    const files = getAllMaterials();
     const totalCountEl = document.getElementById('totalMaterialCount');
     if (totalCountEl) totalCountEl.textContent = files.length;
 
@@ -676,7 +704,7 @@ function renderMaterialTree() {
                         <span>${categoryName}</span>
                     </div>
                     <div class="material-category-header-right">
-                        ${isReadOnly ? '' : `<button class="material-category-upload" onclick="event.stopPropagation();openUploadModal('${categoryName}')" title="上传至该分类"><i class="fas fa-upload"></i> 上传</button>`}
+                        ${isReadOnly || categoryName === '历史文书' ? '' : `<button class="material-category-upload" onclick="event.stopPropagation();openUploadModal('${categoryName}')" title="上传至该分类"><i class="fas fa-upload"></i> 上传</button>`}
                         <span class="material-category-count">${visibleFiles.length}</span>
                     </div>
                 </div>
@@ -692,11 +720,14 @@ function renderMaterialTree() {
 
 function renderMaterialItem(f) {
     const isSelected = selectedMaterialIds.has(f.id);
+    const isHist = !!f.isHistoryDoc; // V1.3.38: 历史文书虚拟材料——可勾选，不可重命名/删除
     const icon = getFileIcon(f.name);
     const shortName = f.name.length > 8 ? f.name.substring(0, 7) + '…' : f.name;
     const categoryTag = f.category ? ` [${f.category}]` : '';
-    // 只读模式下隐藏「更多」菜单（编辑名称/设置分类/删除），仅保留预览/下载
-    const moreMenuHtml = isReadOnly ? '' : `
+    const previewFn = isHist ? `viewHistoryDocVersion('${f.versionId}')` : `previewFile('${f.id}')`;
+    const downloadFn = isHist ? `downloadHistoryDocVersion('${f.versionId}')` : `downloadFile('${f.id}')`;
+    // 只读模式/历史文书隐藏「更多」菜单（编辑名称/设置分类/删除），仅保留预览/下载
+    const moreMenuHtml = (isReadOnly || isHist) ? '' : `
                 <div class="material-more-wrap">
                     <button class="material-item-action" onclick="event.stopPropagation();toggleMaterialMoreMenu(this)" title="更多"><i class="fas fa-ellipsis-v"></i></button>
                     <div class="material-more-menu">
@@ -705,8 +736,8 @@ function renderMaterialItem(f) {
                         <div class="material-more-menu-item danger" onclick="event.stopPropagation();confirmDeleteFile('${f.id}')"><i class="fas fa-trash-alt"></i> 删除</div>
                     </div>
                 </div>`;
-    // 只读模式下材料名点击不触发重命名
-    const nameClick = isReadOnly ? '' : `onclick="event.stopPropagation(); startRename('${f.id}')"`;
+    // 只读模式/历史文书下材料名点击不触发重命名
+    const nameClick = (isReadOnly || isHist) ? '' : `onclick="event.stopPropagation(); startRename('${f.id}')"`;
     // 只读模式下隐藏复选框（不允许勾选）
     const checkboxHtml = isReadOnly ? '' : `<input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleMaterial('${f.id}', event)">`;
     return `
@@ -715,8 +746,8 @@ function renderMaterialItem(f) {
             <i class="fas ${icon} material-item-icon"></i>
             <span class="material-item-name" title="${f.name}${categoryTag}" ${nameClick}>${shortName}</span>
             <div class="material-item-actions">
-                <button class="material-item-action" onclick="event.stopPropagation();previewFile('${f.id}')" title="预览"><i class="fas fa-eye"></i></button>
-                <button class="material-item-action" onclick="event.stopPropagation();downloadFile('${f.id}')" title="下载"><i class="fas fa-download"></i></button>
+                <button class="material-item-action" onclick="event.stopPropagation();${previewFn}" title="预览"><i class="fas fa-eye"></i></button>
+                <button class="material-item-action" onclick="event.stopPropagation();${downloadFn}" title="下载"><i class="fas fa-download"></i></button>
                 <button class="material-item-action" style="display:none;" title="设置分类" aria-hidden="true"></button>
                 ${moreMenuHtml}
             </div>
@@ -803,7 +834,7 @@ function toggleMaterial(fileId, event) {
 }
 
 function toggleSelectAllMaterials() {
-    const files = caseItem.files || [];
+    const files = getAllMaterials(); // V1.3.38: 全选含历史文书虚拟材料
     if (selectedMaterialIds.size === files.length) {
         selectedMaterialIds.clear();
     } else {
@@ -830,9 +861,9 @@ function updateMaterialCount() {
     const totalEl = document.getElementById('totalMaterialCount');
     const selectAllBtn = document.getElementById('selectAllBtn');
     if (selectedEl) selectedEl.textContent = selectedMaterialIds.size;
-    if (totalEl) totalEl.textContent = (caseItem.files || []).length;
+    if (totalEl) totalEl.textContent = getAllMaterials().length; // V1.3.38: 材料总数含历史文书
     if (selectAllBtn) {
-        const allSelected = selectedMaterialIds.size > 0 && selectedMaterialIds.size === (caseItem.files || []).length;
+        const allSelected = selectedMaterialIds.size > 0 && selectedMaterialIds.size === getAllMaterials().length;
         selectAllBtn.textContent = allSelected ? '取消选择' : '全选';
     }
     const batchBtn = document.getElementById('batchDeleteBtn');
@@ -890,7 +921,7 @@ function renderCoreMaterialsAlert() {
         textEl.textContent = '未选择核心材料，请在左侧勾选生成文书所需的材料';
     } else {
         alertEl.classList.remove('empty');
-        const names = (caseItem.files || [])
+        const names = getAllMaterials()
             .filter(f => selectedMaterialIds.has(f.id))
             .slice(0, 3)
             .map(f => f.name.length > 8 ? f.name.substring(0, 7) + '…' : f.name)
@@ -916,7 +947,7 @@ function scrollToMaterialTree() {
 // ===== 上下文占用计算 =====
 // v2.22: getSelectedFiles 仅返回 parseStatus==='success' 的已选文件（部分异常不阻塞生成）
 function getSelectedFiles() {
-    const files = caseItem.files || [];
+    const files = getAllMaterials(); // V1.3.38: 勾选的历史文书作为生成材料进入上下文
     return files.filter(f => selectedMaterialIds.has(f.id) && getParseStatus(f) === 'success');
 }
 
@@ -2837,8 +2868,9 @@ async function generateSingleStepManually(index) {
 }
 
 // 渲染步骤的关联材料区域（紧凑标签 + 弹窗选择）
+// v1.86: 建议材料提示改「建议上传：」且常驻（未选/已选/无案件材料均显示）
 function renderStepMaterials(stepId) {
-    const hintText = stepMaterialHints[stepId] || '';
+    const hintText = (stepMaterialHints[stepId] || '').replace(/^建议选择/, '建议上传：');
     const hintHtml = hintText ? `<div class="step-material-hint"><i class="fas fa-lightbulb"></i> ${hintText}</div>` : '';
 
     const allFiles = caseItem.files || [];
@@ -2849,6 +2881,7 @@ function renderStepMaterials(stepId) {
                     <div class="step-materials-title">关联材料</div>
                 </div>
                 <div class="no-selected-materials">暂无案件材料</div>
+                ${hintHtml}
             </div>
         `;
     }
@@ -2865,7 +2898,7 @@ function renderStepMaterials(stepId) {
                 </button>
             </div>
         `).join('')
-        : `<div class="no-selected-materials">未选择材料</div>${hintHtml}`;
+        : `<div class="no-selected-materials">未选择材料</div>`;
 
     return `
         <div class="step-materials">
@@ -2878,6 +2911,7 @@ function renderStepMaterials(stepId) {
             <div class="selected-tags">
                 ${tagsHtml}
             </div>
+            ${hintHtml}
         </div>
     `;
 }
@@ -4886,8 +4920,9 @@ function saveResult() {
     if (savedVersion) {
         lastSavedVersionId = savedVersion.versionId || '';
         showNotification('文书已保存到历史文书', 'success');
-        // v1.37: 刷新历史文书按钮状态（任务 4.3）
+        // v1.37: 刷新历史文书按钮状态（任务 4.3）；V1.3.38: 同步材料树历史文书文件夹
         updateHistoryDocsBtnState();
+        renderMaterialTree();
         updateResultDocInfo();
     } else {
         showNotification('保存失败，请重试', 'error');
@@ -5201,8 +5236,10 @@ function deleteHistoryDocVersion(versionId) {
     if (!confirm(`确定要删除版本「${doc.title || '未命名文书'}」吗？删除后不可恢复。`)) return;
     const ok = deleteDocumentVersion(caseItem.id, versionId);
     if (ok) {
+        selectedMaterialIds.delete(`histdoc_${versionId}`); // V1.3.38: 同步取消材料树勾选
         renderHistoryTasks();
         updateHistoryDocsBtnState();
+        renderMaterialTree();
         showNotification('版本已删除', 'success');
     } else {
         showNotification('删除失败', 'error');
@@ -5374,16 +5411,18 @@ function deleteFile(fileId) {
 function deleteSelectedMaterials() {
     if (guardReadOnly('deleteSelectedMaterials')) return;
     if (selectedMaterialIds.size === 0) return;
-    if (!confirm(`确定删除已选的 ${selectedMaterialIds.size} 个材料？`)) return;
+    if (!confirm(`确定删除已选的 ${selectedMaterialIds.size} 个材料？历史文书仅取消勾选，文书本身请到历史文书面板删除`)) return;
 
-    const idsToDelete = Array.from(selectedMaterialIds);
+    // V1.3.38: 历史文书虚拟材料不参与文件删除，仅取消勾选
+    const idsToDelete = Array.from(selectedMaterialIds).filter(id => !id.startsWith('histdoc_'));
+    const histIds = Array.from(selectedMaterialIds).filter(id => id.startsWith('histdoc_'));
     caseItem.files = (caseItem.files || []).filter(f => !idsToDelete.includes(f.id));
     caseItem.fileCount = caseItem.files.length;
     caseItem.updatedAt = new Date().toISOString().split('T')[0];
     saveBusinessSystems();
     selectedMaterialIds.clear();
     renderMaterialTree();
-    showNotification(`已删除 ${idsToDelete.length} 个材料`, 'success');
+    showNotification(`已删除 ${idsToDelete.length} 个材料${histIds.length ? `，已取消勾选 ${histIds.length} 份历史文书` : ''}`, 'success');
 }
 
 // ===== v2.24 (任务 8.6 / 9.4): 本案要件抽屉 =====
@@ -6328,7 +6367,62 @@ let aiChatGenerating = false;                // 回答生成中（防并发提�
 let aiChatTimer = null;                      // mock 生成计时器
 let aiChatCaseId = null;                     // 用于检测案件切换后重置对话
 let aiChatDrawerOpen = false;                // AI问答抽屉开合状态（V1.3.18 A24）
+// v1.87: 多会话与常用问题（新增两个 localStorage 键，存量数据零迁移）
+const AIQ_SESSIONS_KEY = 'caseAssistant_aiChatSessions'; // { [caseId]: [{id,title,createdAt,updatedAt,messages}] }
+const AIQ_FAQS_KEY = 'caseAssistant_aiChatFaqs';         // 全局常用问题字符串数组
+let aiChatSessions = [];                     // 当前案件的全部会话
+let aiChatCurrentId = '';                    // 当前会话 id
 // V1.2.25: 检索范围固定为「仅本案材料」，原 aiChatScope 的知识库维度已移除
+
+function getAiChatCaseId() {
+    return (typeof caseItem !== 'undefined' && caseItem && caseItem.id) ? caseItem.id : '__none__';
+}
+function loadAiChatSessionsAll() {
+    try { return JSON.parse(localStorage.getItem(AIQ_SESSIONS_KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+}
+function saveAiChatSessionsAll(all) {
+    try { localStorage.setItem(AIQ_SESSIONS_KEY, JSON.stringify(all)); } catch (e) { /* 存储不可用则仅内存生效 */ }
+}
+// 载入当前案件会话；无会话时自动建一条空会话（不额外写盘，等首次交互再持久化）
+function loadCaseAiChatSessions() {
+    const cid = getAiChatCaseId();
+    const all = loadAiChatSessionsAll();
+    const list = Array.isArray(all[cid]) ? all[cid] : [];
+    all[cid] = list;
+    aiChatSessions = list;
+    if (aiChatSessions.length) {
+        // v1.87: 刷新后优先恢复最近有内容的会话，不选最新建的空会话
+        const withMsgs = aiChatSessions.filter(s => (s.messages || []).length > 0);
+        const cur = aiChatSessions.find(s => s.id === aiChatCurrentId)
+            || (withMsgs.length
+                ? withMsgs.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
+                : aiChatSessions[0]);
+        aiChatCurrentId = cur.id;
+        aiChatMessages = Array.isArray(cur.messages) ? cur.messages : (cur.messages = []);
+    } else {
+        aiChatCurrentId = '';
+        aiChatMessages = [];
+    }
+    return list;
+}
+// 会话变化后持久化（aiChatMessages 是当前会话 messages 的引用）
+function persistAiChatSessions() {
+    const all = loadAiChatSessionsAll();
+    const cur = aiChatSessions.find(s => s.id === aiChatCurrentId);
+    if (cur) { cur.messages = aiChatMessages; cur.updatedAt = Date.now(); }
+    all[getAiChatCaseId()] = aiChatSessions;
+    saveAiChatSessionsAll(all);
+}
+function loadAiChatFaqs() {
+    try {
+        const v = JSON.parse(localStorage.getItem(AIQ_FAQS_KEY) || 'null');
+        return Array.isArray(v) ? v : AIQ_SUGGESTIONS.slice();
+    } catch (e) { return AIQ_SUGGESTIONS.slice(); }
+}
+function saveAiChatFaqs(arr) {
+    try { localStorage.setItem(AIQ_FAQS_KEY, JSON.stringify(arr)); } catch (e) { /* 存储不可用则仅内存生效 */ }
+}
 
 // 推荐问题（演示用）
 const AIQ_SUGGESTIONS = [
@@ -6373,14 +6467,18 @@ function toggleAiChatDrawer() {
 }
 
 function openAiChatDrawer() {
-    // 切换案件时重置对话（避免把上个案件的问答带到当前案件）
-    const cid = (typeof caseItem !== 'undefined' && caseItem) ? caseItem.id : null;
+    // v1.87: 按案件加载历史会话（不再清空；切案件只切到该案件的会话列表）
+    const cid = getAiChatCaseId();
     if (aiChatCaseId !== cid) {
         aiChatCaseId = cid;
-        aiChatMessages = [];
+        aiChatCurrentId = '';
         aiChatGenerating = false;
         if (aiChatTimer) { clearTimeout(aiChatTimer); aiChatTimer = null; }
+        loadCaseAiChatSessions();
+    } else if (!aiChatCurrentId) {
+        loadCaseAiChatSessions();
     }
+    if (!aiChatSessions.length) createAiChatSession({ silent: true });
     // 三抽屉互斥：同一时刻只打开一个（要件抽屉生成模式下不被打断，口径与法条抽屉一致）
     if (caseElementsDrawerOpen && !drawerGenerateMode) closeElementsDrawer();
     if (caseLawsDrawerOpen) closeLawsDrawer();
@@ -6402,6 +6500,125 @@ function closeAiChatDrawer() {
     document.getElementById('aiChatOverlay').classList.remove('show');
     document.getElementById('aiChatDrawer').classList.remove('show');
     aiChatDrawerOpen = false;
+}
+
+// ---- v1.87: 会话栏（新建 / 切换 / 渲染） ----
+function createAiChatSession(options = {}) {
+    if (aiChatGenerating && !options.force) {
+        showNotification('AI 正在回答，请稍后再新建对话', 'warning');
+        return;
+    }
+    if (aiChatTimer) { clearTimeout(aiChatTimer); aiChatTimer = null; }
+    persistAiChatSessions();
+    // 当前会话为空时不留下多余空会话
+    const cur = aiChatSessions.find(s => s.id === aiChatCurrentId);
+    if (cur && (!cur.messages || cur.messages.length === 0) && aiChatSessions.length > 1) {
+        aiChatSessions = aiChatSessions.filter(s => s.id !== aiChatCurrentId);
+    }
+    const sess = {
+        id: 'aiq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        title: '新对话', createdAt: Date.now(), updatedAt: Date.now(), messages: []
+    };
+    aiChatSessions.unshift(sess);
+    aiChatCurrentId = sess.id;
+    aiChatMessages = sess.messages;
+    persistAiChatSessions();
+    renderAiChatSessions();
+    renderAiChat();
+    if (!options.silent) showNotification('已新建对话', 'success');
+}
+
+function switchAiChatSession(id) {
+    if (id === aiChatCurrentId) return;
+    if (aiChatGenerating) {
+        showNotification('AI 正在回答，请稍后再切换对话', 'warning');
+        return;
+    }
+    const sess = aiChatSessions.find(s => s.id === id);
+    if (!sess) return;
+    persistAiChatSessions();
+    aiChatCurrentId = id;
+    aiChatMessages = Array.isArray(sess.messages) ? sess.messages : (sess.messages = []);
+    renderAiChatSessions();
+    renderAiChat();
+}
+
+function formatAiChatTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts), now = new Date();
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return d.toDateString() === now.toDateString() ? '今天 ' + hm : (d.getMonth() + 1) + '/' + d.getDate();
+}
+
+function renderAiChatSessions() {
+    const list = document.getElementById('aiqSessionList');
+    if (!list) return;
+    if (!aiChatSessions.length) {
+        list.innerHTML = '<div class="aiq-session-empty">暂无历史对话</div>';
+        return;
+    }
+    list.innerHTML = aiChatSessions.map(s => `
+        <div class="aiq-session-item${s.id === aiChatCurrentId ? ' active' : ''}" data-id="${s.id}" onclick="switchAiChatSession('${s.id}')" title="${escapeHtmlForElements(s.title || '新对话')}">
+            <div class="aiq-session-item-title">${escapeHtmlForElements(s.title || '新对话')}</div>
+            <div class="aiq-session-item-time">${formatAiChatTime(s.updatedAt || s.createdAt)}</div>
+        </div>`).join('');
+}
+
+// ---- v1.87: 常用问题（chips + 管理弹窗） ----
+function renderAiChatFaqBar() {
+    const bar = document.getElementById('aiqFaqBar');
+    if (!bar) return;
+    bar.innerHTML = loadAiChatFaqs().map(q => `
+        <button type="button" class="aiq-faq-chip" onclick="askAiChat('${escapeJsString(q)}')" title="${escapeHtmlForElements(q)}">${escapeHtmlForElements(q)}</button>`).join('');
+}
+
+function openAiChatFaqModal() {
+    renderAiChatFaqManageList();
+    document.getElementById('aiqFaqOverlay').classList.add('show');
+    document.getElementById('aiqFaqModal').classList.add('show');
+    setTimeout(function () { const i = document.getElementById('aiqFaqInput'); if (i) i.focus(); }, 100);
+}
+function closeAiChatFaqModal() {
+    document.getElementById('aiqFaqOverlay').classList.remove('show');
+    document.getElementById('aiqFaqModal').classList.remove('show');
+}
+function renderAiChatFaqManageList() {
+    const el = document.getElementById('aiqFaqManageList');
+    if (!el) return;
+    const faqs = loadAiChatFaqs();
+    el.innerHTML = faqs.length
+        ? faqs.map((q, i) => `
+            <div class="aiq-faq-manage-item">
+                <span>${escapeHtmlForElements(q)}</span>
+                <button type="button" onclick="removeAiChatFaq(${i})" title="删除"><i class="fas fa-trash-alt"></i></button>
+            </div>`).join('')
+        : '<div class="aiq-session-empty">暂无常用问题，请在上方添加</div>';
+}
+function addAiChatFaq() {
+    const input = document.getElementById('aiqFaqInput');
+    if (!input) return;
+    const q = input.value.trim();
+    if (!q) { showNotification('请输入常用问题', 'warning'); return; }
+    const faqs = loadAiChatFaqs();
+    if (faqs.indexOf(q) >= 0) { showNotification('该问题已存在', 'warning'); return; }
+    faqs.push(q);
+    saveAiChatFaqs(faqs);
+    input.value = '';
+    renderAiChatFaqManageList();
+    renderAiChatFaqBar();
+    if (aiChatDrawerOpen) renderAiChat();
+}
+function onAiChatFaqKeydown(e) {
+    if (e.key === 'Enter') { e.preventDefault(); addAiChatFaq(); }
+}
+function removeAiChatFaq(idx) {
+    const faqs = loadAiChatFaqs();
+    if (idx < 0 || idx >= faqs.length) return;
+    faqs.splice(idx, 1);
+    saveAiChatFaqs(faqs);
+    renderAiChatFaqManageList();
+    renderAiChatFaqBar();
+    if (aiChatDrawerOpen) renderAiChat();
 }
 
 // ---- 检索范围（V1.2.25: 固定为仅本案材料，不可切换） ----
@@ -6436,6 +6653,8 @@ function renderAiChat() {
     const hasChat = aiChatMessages.length > 0;
     if (topbar) topbar.style.display = hasChat ? 'flex' : 'none';
     if (scopeEl) scopeEl.innerHTML = '<i class="fas fa-paperclip"></i> ' + escapeHtmlForElements(getAiChatScopeText());
+    renderAiChatSessions();
+    renderAiChatFaqBar();
 
     if (!hasChat) {
         body.innerHTML = buildAiChatEmptyHtml();
@@ -6467,9 +6686,9 @@ function buildAiChatEmptyHtml() {
             <div class="aiq-empty-desc">提出疑问，AI 检索本案材料，回答您。</div>
             ${parsingTip}
             <div class="aiq-scope-hint"><i class="fas fa-paperclip"></i> ${escapeHtmlForElements(getAiChatScopeText())}</div>
-            <div class="aiq-suggest-title"><i class="fas fa-lightbulb"></i> 试试这样问</div>
+            <div class="aiq-suggest-title"><i class="fas fa-lightbulb"></i> 常用问题</div>
             <div class="aiq-suggest-list">
-                ${AIQ_SUGGESTIONS.map(q => `
+                ${loadAiChatFaqs().map(q => `
                     <button type="button" class="aiq-suggest-item" onclick="askAiChat('${escapeJsString(q)}')">
                         <span>${escapeHtmlForElements(q)}</span>
                         <i class="fas fa-arrow-up-right-from-square"></i>
@@ -6500,11 +6719,14 @@ function buildAiChatMessageHtml(msg, idx) {
     const textHtml = msg.content
         ? `<div class="aiq-msg-bubble">${escapeHtmlForElements(msg.content)}</div>`
         : '<div class="aiq-msg-bubble" style="color:var(--text-muted);">正在整理回答…</div>';
-    // V1.2.25: 回答完成后提供【存入本案要件】——自动新建个案要件（名=提问、答案=回答），不打开抽屉
+    // V1.2.25: 回答完成后提供【存入本案要件】；V1.3.38 旁增【存入本案文书】——存为本案历史文书版本
     const actionsHtml = msg.content
         ? `<div class="aiq-msg-actions">
                <button type="button" class="aiq-save-btn"${msg.savedToElements ? ' disabled' : ''} onclick="saveAiChatToElements(${idx})" title="以本次提问为要件名称、本回答为要件答案，新建一个个案要件">
                    <i class="fas ${msg.savedToElements ? 'fa-check' : 'fa-puzzle-piece'}"></i> ${msg.savedToElements ? '已存入本案要件' : '存入本案要件'}
+               </button>
+               <button type="button" class="aiq-save-btn"${msg.savedToDocument ? ' disabled' : ''} onclick="saveAiChatToDocument(${idx})" title="以本次提问为文书标题、本回答正文为内容存为本案文书，并打开精修页继续编辑">
+                   <i class="fas ${msg.savedToDocument ? 'fa-check' : 'fa-file-alt'}"></i> ${msg.savedToDocument ? '已存入本案文书' : '存入本案文书'}
                </button>
            </div>`
         : '';
@@ -6569,8 +6791,53 @@ function saveAiChatToElements(idx) {
     refreshCaseElementsEntryCount();
 
     msg.savedToElements = true;
+    persistAiChatSessions(); // v1.87: 防重标记随会话持久化
     renderAiChat();
     showNotification('已存入本案要件，可在「本案要件」抽屉查看', 'success');
+}
+
+// V1.3.38: 将某条 AI 回答存为本案历史文书版本（标题=提问、正文=回答），跳过「文书生成数」埋点
+function saveAiChatToDocument(idx) {
+    if (typeof caseItem === 'undefined' || !caseItem) return;
+    const msg = aiChatMessages[idx];
+    if (!msg || msg.role !== 'ai' || !msg.content) return;
+    if (msg.savedToDocument) {
+        showNotification('该回答已存入本案文书', 'warning');
+        return;
+    }
+    // 回溯本条回答对应的提问（作为文书标题）
+    let question = '';
+    for (let i = idx - 1; i >= 0; i--) {
+        if (aiChatMessages[i].role === 'user') { question = aiChatMessages[i].content; break; }
+    }
+    if (!question) question = 'AI问答结论';
+    const title = question.replace(/\s+/g, ' ').trim().slice(0, 30) || 'AI问答结论';
+    const version = addDocumentVersion(caseItem.id, {
+        type: 'original',
+        genMethod: 'material',
+        source: 'ai_chat',
+        content: msg.content,
+        statSkipUsage: true, // 内部参数不落库：AI 回答存档不计入文书生成数
+        config: { docType: 'judgment', workflowName: title }
+    });
+    if (!version) {
+        showNotification('存入失败，请重试', 'error');
+        return;
+    }
+    // addDocumentVersion 的落库 config 未保留 workflowName，此处定向补写，供材料树/历史文书按提问标题展示
+    version.config.workflowName = title;
+    saveBusinessSystems();
+    msg.savedToDocument = true;
+    refreshHistoryDocMaterials();                 // 重建材料树的历史文书虚拟材料
+    renderMaterialTree();
+    updateHistoryDocsBtnState();
+    persistAiChatSessions(); // v1.87: 防重标记随会话持久化
+    renderAiChat();
+    showNotification('已存入本案文书，正在打开精修页…', 'success');
+    // v1.85: 打开现有文书精修页（左编辑器 + 右对话），精修保存覆盖该版本、不新增版本
+    const polishUrl = `document-polish.html?caseId=${encodeURIComponent(caseItem.id)}&versionId=${encodeURIComponent(version.versionId)}`;
+    const win = window.open(polishUrl, '_blank');
+    if (!win) showNotification('已存入本案文书；浏览器拦截了精修页，可在「历史文书」面板打开该版本精修', 'error');
 }
 
 // V1.2.25: 要件答案以「要件名」为索引（caseElementsAnswers[name]），重名会覆盖已有答案，
@@ -6614,6 +6881,11 @@ function askAiChat(question) {
     if (ta) { ta.value = ''; ta.style.height = 'auto'; }
 
     aiChatMessages.push({ role: 'user', content: question });
+    // v1.87: 会话标题取首问，更新后持久化
+    const curSession = aiChatSessions.find(s => s.id === aiChatCurrentId);
+    if (curSession) curSession.title = String(question).replace(/\s+/g, ' ').trim().slice(0, 18) || '新对话';
+    persistAiChatSessions();
+    renderAiChatSessions();
 
     // AI 占位消息：先挂"检索中"节点
     const tpl = matchAiChatTemplate(question);
@@ -6637,6 +6909,7 @@ function askAiChat(question) {
             aiMsg.content = tpl.text;
             aiChatGenerating = false;
             aiChatTimer = null;
+            persistAiChatSessions(); // v1.87: 回答完成后持久化，刷新后历史仍在
             renderAiChat();
         }, 700);
     }, 700);
@@ -6659,8 +6932,11 @@ function pickAiChatSources() {
 function clearAiChat() {
     if (aiChatMessages.length === 0) return;
     if (!confirm('确定清空当前对话吗？')) return;
-    aiChatMessages = [];
+    aiChatMessages.splice(0, aiChatMessages.length); // v1.87: 原地清空，保持会话 messages 引用
     aiChatGenerating = false;
     if (aiChatTimer) { clearTimeout(aiChatTimer); aiChatTimer = null; }
+    const curSession = aiChatSessions.find(s => s.id === aiChatCurrentId);
+    if (curSession) curSession.title = '新对话';
+    persistAiChatSessions();
     renderAiChat();
 }

@@ -13,6 +13,7 @@ let polishCaseItem = null;
 let polishVersion = null;
 let polishDoc = null;
 let polishSavedVersionId = ''; // 本会话首次保存产生的精修版 ID（后续保存覆盖该版本；刷新页面后重置）
+let polishOverwriteMode = false; // v1.85: AI问答存入的文书（source='ai_chat'）——保存覆盖原版本，不新增精修版；刷新后仍生效
 let originalContent = '';      // 原始文书内容（用于撤销）
 let currentContent = '';       // 当前文书内容
 let editHistory = [];          // 精修历史（用于多步撤销）
@@ -89,6 +90,8 @@ function loadVersionData() {
 
     originalContent = polishVersion.content || '';
     currentContent = originalContent;
+    // v1.85: AI问答存入的文书，精修保存覆盖该版本（不新增 polish 版），刷新后仍走覆盖
+    polishOverwriteMode = polishVersion.source === 'ai_chat';
     renderPolishPage();
 }
 
@@ -1538,9 +1541,10 @@ function saveAsNewVersion() {
     // 获取编辑区最新内容（支持用户手动编辑）
     const latestContent = docEditor ? docEditor.getContent() : currentContent;
 
-    // 后续保存：覆盖当前精修版内容
-    if (polishSavedVersionId && typeof updateDocumentVersionContent === 'function') {
-        const ok = updateDocumentVersionContent(polishCaseItem.id, polishSavedVersionId, latestContent);
+    // 后续保存：覆盖当前精修版内容；v1.85 AI问答存入的文书也走覆盖（目标为原版本，不新增）
+    const overwriteId = polishSavedVersionId || (polishOverwriteMode ? polishVersionId : '');
+    if (overwriteId && typeof updateDocumentVersionContent === 'function') {
+        const ok = updateDocumentVersionContent(polishCaseItem.id, overwriteId, latestContent);
         if (ok) {
             hasUnsavedChanges = false;
             editHistory = [];

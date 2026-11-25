@@ -1,4 +1,5 @@
 // ============ Cases Page JavaScript ============
+// v1.83: 案件列表「承办人」筛选项改为可搜索下拉（输入框+候选菜单）——输入实时过滤候选并筛选列表，点选候选精确匹配，直接输入关键词模糊匹配（兼容多承办人）；详见 docs/交互说明.md v1.83
 // v1.27 UI 优化：生成文书弹框移除"当前模型"表单项（模型由 workflow 决定，用户侧不再展示）；批量生成配置移除"模型"只读输入框，batch-mode-info 文案同步去掉模型描述；resolveWorkflowModelForCase/quickState.model/onGenModelChange 保留（批量生成内部仍需 modelId 写入版本快照）
 // v1.26 批量生成过程页与结果页渲染：点击"开始批量生成"后进入全屏进度页实时展示每个案件状态，完成后自动渲染结果总览页（含统计卡片、操作按钮、生成结果明细）；从顶部"任务通知"查看结果时复用 renderBatchDone，确保明细有数据；提交前不再排除无可用材料案件，交由 runBatchAsync 生成失败项，保证结果明细始终可展示
 // v1.25 案件列表真实分页：renderCaseList 按 PAGE_SIZE=10 切片只渲染当前页；新增 goToPage/renderPagination；筛选/业务系统切换重置 currentPage=1；全选仅影响当前页，跨页勾选保留 selectedCaseIds；updateSelectionUI 全选态改为「当前页全部勾选」
@@ -22,6 +23,7 @@ let documentsCaseId = '';
 const PAGE_SIZE = 10;
 let currentPage = 1;
 let lastRenderedCases = []; // 当前过滤后的全量案件（供 goToPage 重新切片）
+let handlerOptions = []; // v1.83: 承办人候选（全部案件承办人去重排序）
 
 // 文书类型与模板辅助函数（getCurrentDocTypes / getDocTypeTemplates 已迁移至 case-data.js）
 function getFirstDocType() {
@@ -181,18 +183,92 @@ function updateCaseWordFilter() {
     ).join('');
 }
 
+// v1.83: 承办人候选数据（含多承办人），保留当前输入（零迁移）
 function updateHandlerFilter() {
-    const select = document.getElementById('handlerFilter');
-    if (!select) return;
-    const currentValue = select.value;
-    // v1.39: 聚合所有案件的承办人（含多承办人）
-    const handlers = [...new Set(
+    const input = document.getElementById('handlerFilter');
+    if (!input) return;
+    const currentValue = input.value.trim();
+    handlerOptions = [...new Set(
         getCurrentCases().flatMap(c => getCaseHandlers(c))
     )].sort();
-    select.innerHTML = '<option value="">全部</option>' + handlers.map(h =>
-        `<option value="${h}">${h}</option>`
-    ).join('');
-    if (handlers.includes(currentValue)) select.value = currentValue;
+    // 切换业务系统后旧值完全无匹配时清空，避免留下筛不出结果的孤儿条件
+    if (currentValue && !handlerOptions.some(h => h.toLowerCase().includes(currentValue.toLowerCase()))) {
+        input.value = '';
+    }
+    updateHandlerClearBtn();
+    renderHandlerOptions(input.value.trim());
+}
+
+// v1.83: 候选菜单渲染（关键词实时过滤，无匹配给出空态）
+function renderHandlerOptions(keyword = '') {
+    const menu = document.getElementById('handlerMenu');
+    if (!menu) return;
+    const q = (keyword || '').toLowerCase();
+    const matched = handlerOptions.filter(h => h.toLowerCase().includes(q));
+    let html = '<div class="handler-option" data-value="" data-handler-option>全部</div>';
+    if (!matched.length) {
+        html += '<div class="handler-empty">无匹配承办人</div>';
+    } else {
+        html += matched.map(h =>
+            `<div class="handler-option" data-value="${escapeHtml(h)}" data-handler-option>${escapeHtml(h)}</div>`
+        ).join('');
+    }
+    menu.innerHTML = html;
+}
+
+function openHandlerOptions() {
+    const menu = document.getElementById('handlerMenu');
+    const input = document.getElementById('handlerFilter');
+    if (!menu || !input) return;
+    renderHandlerOptions(input.value.trim());
+    menu.classList.add('show');
+}
+
+function closeHandlerOptions() {
+    const menu = document.getElementById('handlerMenu');
+    if (menu) menu.classList.remove('show');
+}
+
+function updateHandlerClearBtn() {
+    const btn = document.getElementById('handlerClearBtn');
+    const input = document.getElementById('handlerFilter');
+    if (!btn || !input) return;
+    btn.style.display = input.value ? 'inline-flex' : 'none';
+}
+
+function onHandlerInput() {
+    const input = document.getElementById('handlerFilter');
+    if (!input) return;
+    updateHandlerClearBtn();
+    openHandlerOptions();
+    filterCases();
+}
+
+function selectHandlerOption(name) {
+    const input = document.getElementById('handlerFilter');
+    if (!input) return;
+    input.value = name || '';
+    updateHandlerClearBtn();
+    closeHandlerOptions();
+    filterCases();
+}
+
+function clearHandlerFilter() {
+    const input = document.getElementById('handlerFilter');
+    if (input) input.value = '';
+    updateHandlerClearBtn();
+    closeHandlerOptions();
+    filterCases();
+}
+
+function onHandlerKeydown(e) {
+    if (e.key === 'Escape') { closeHandlerOptions(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const menu = document.getElementById('handlerMenu');
+    const first = menu && menu.querySelector('.handler-option[data-value]:not([data-value=""])');
+    if (first) selectHandlerOption(first.dataset.value);
+    else closeHandlerOptions();
 }
 
 function updatePartiesHeader() {
@@ -528,7 +604,7 @@ function filterCases() {
     const searchQuery = document.getElementById('caseSearchInput').value.toLowerCase().trim();
     const causeFilter = document.getElementById('causeFilter').value;
     const caseWordFilter = document.getElementById('caseWordFilter').value;
-    const handlerFilter = document.getElementById('handlerFilter').value;
+    const handlerFilter = document.getElementById('handlerFilter').value.trim();
     const dateStart = document.getElementById('uploadDateStart').value;
     const dateEnd = document.getElementById('uploadDateEnd').value;
     // v1.39: 「仅本人案件」开关（默认关闭）
@@ -559,9 +635,16 @@ function filterCases() {
         filtered = filtered.filter(c => c.caseWord === caseWordFilter);
     }
 
-    // v1.39: 承办人筛选——命中任一承办人即保留（支持多承办人）
+    // v1.83: 承办人搜索——点选候选=精确匹配，直接输入关键词=模糊匹配（命中任一承办人即保留）
     if (handlerFilter) {
-        filtered = filtered.filter(c => getCaseHandlers(c).indexOf(handlerFilter) >= 0);
+        const exact = handlerOptions.indexOf(handlerFilter) >= 0;
+        const keyword = handlerFilter.toLowerCase();
+        filtered = filtered.filter(c => {
+            const names = getCaseHandlers(c);
+            return exact
+                ? names.indexOf(handlerFilter) >= 0
+                : names.some(n => (n || '').toLowerCase().includes(keyword));
+        });
     }
 
     // v1.39: 仅本人案件——当前用户为承办人之一的案件
@@ -620,6 +703,8 @@ function toggleAdvancedFilters() {
 function resetAdvancedFilters() {
     document.getElementById('caseWordFilter').value = '';
     document.getElementById('handlerFilter').value = '';
+    updateHandlerClearBtn();
+    closeHandlerOptions();
     document.getElementById('dateRangeQuick').value = '';
     // v1.39: 重置「仅本人案件」开关
     const onlyMineEl = document.getElementById('onlyMineFilter');
@@ -3428,7 +3513,17 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('caseSearchInput').addEventListener('input', filterCases);
     document.getElementById('causeFilter').addEventListener('change', filterCases);
     document.getElementById('caseWordFilter').addEventListener('change', filterCases);
-    document.getElementById('handlerFilter').addEventListener('change', filterCases);
+    // v1.83: 承办人可搜索下拉——输入即筛、聚焦展开候选、回车选首个、点击外部收起
+    document.getElementById('handlerFilter').addEventListener('input', onHandlerInput);
+    document.getElementById('handlerFilter').addEventListener('focus', openHandlerOptions);
+    document.getElementById('handlerFilter').addEventListener('keydown', onHandlerKeydown);
+    document.getElementById('handlerClearBtn').addEventListener('click', clearHandlerFilter);
+    document.getElementById('handlerMenu').addEventListener('mousedown', function(e) {
+        const opt = e.target.closest('[data-handler-option]');
+        if (!opt) return;
+        e.preventDefault(); // 避免输入框先失焦
+        selectHandlerOption(opt.dataset.value);
+    });
     document.getElementById('uploadDateStart').addEventListener('change', filterCases);
     document.getElementById('uploadDateEnd').addEventListener('change', filterCases);
 
@@ -3444,6 +3539,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     document.addEventListener('click', function(e) {
+        // v1.83: 点击承办人组件外部收起候选菜单
+        const handlerCombo = document.getElementById('handlerCombo');
+        if (handlerCombo && !handlerCombo.contains(e.target)) closeHandlerOptions();
         const panel = document.getElementById('colConfigPanel');
         const configBtn = document.querySelector('.col-config-toolbar-btn');
         if (panel && panel.classList.contains('show') && !panel.contains(e.target) && (!configBtn || !configBtn.contains(e.target))) {

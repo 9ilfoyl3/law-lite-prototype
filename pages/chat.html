@@ -3022,7 +3022,7 @@
                                         <span>案由</span>
                                     </button>
                                 </div>
-                                <!-- 案件选择（V1.3.36: 独立入口，未选 chatbot 时常驻显示） -->
+                                <!-- 案件选择（V1.3.37: 常驻入口，选任务后仍可选择/保留案件） -->
                                 <div class="dropdown-wrapper" id="caseWrapper" style="position: relative;">
                                     <button class="toolbar-btn" id="caseBtn" onclick="openCaseSelector()">
                                         <i class="fas fa-folder"></i>
@@ -4174,11 +4174,9 @@
             const inputField = document.getElementById('inputField');
             inputField.placeholder = taskPlaceholders[taskName] || '请输入您的需求……';
             
-            // V1.3.36: 选择 chatbot 后案由/案件选择入口隐藏（chatbot 路径不带案件），并清除已选值
+            // V1.3.37: 任务与案件可同时携带——保留案件入口与已选案件；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
-            document.getElementById('caseWrapper').style.display = 'none';
             clearCause();
-            clearCase();
             
             // 更新发送按钮状态
             updateSendButtonState();
@@ -4195,9 +4193,8 @@
             // 恢复默认指令
             document.getElementById('inputField').placeholder = '请选择任务类型，我会为您提供帮助……';
             
-            // V1.3.36: 清除任务后恢复独立的案件选择入口（案由入口保持隐藏）
+            // V1.3.37: 案件入口常驻，清除任务时不再切换其显示状态；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
-            document.getElementById('caseWrapper').style.display = 'block';
             clearCause();
             clearCase();
             
@@ -7119,11 +7116,9 @@
             const inputField = document.getElementById('inputField');
             inputField.placeholder = taskPlaceholders[taskName] || '请输入您的需求……';
             
-            // V1.3.36: 选择 chatbot 后案由/案件选择入口隐藏（chatbot 路径不带案件），并清除已选值
+            // V1.3.37: 任务与案件可同时携带——保留案件入口与已选案件；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
-            document.getElementById('caseWrapper').style.display = 'none';
             clearCause();
-            clearCase();
             
             // 更新发送按钮状态
             updateSendButtonState();
@@ -7949,11 +7944,9 @@
             const inputField = document.getElementById('inputField');
             inputField.placeholder = taskPlaceholders[taskName] || '请输入您的需求……';
             
-            // V1.3.36: 选择 chatbot 后案由/案件选择入口隐藏（chatbot 路径不带案件），并清除已选值
+            // V1.3.37: 任务与案件可同时携带——保留案件入口与已选案件；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
-            document.getElementById('caseWrapper').style.display = 'none';
             clearCause();
-            clearCase();
             
             // 更新发送按钮状态
             updateSendButtonState();
@@ -7981,11 +7974,9 @@
             const inputField = document.getElementById('inputField');
             inputField.placeholder = taskPlaceholders[taskName] || '请输入您的需求……';
             
-            // V1.3.36: 选择 chatbot 后案由/案件选择入口隐藏（chatbot 路径不带案件），并清除已选值
+            // V1.3.37: 任务与案件可同时携带——保留案件入口与已选案件；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
-            document.getElementById('caseWrapper').style.display = 'none';
             clearCause();
-            clearCase();
             
             // 更新发送按钮状态
             updateSendButtonState();
@@ -8299,9 +8290,10 @@
                     return;
                 }
                 
-                // V1.3.36: 数据统计采集点——演示触发文本（智能/全部任务选择）在上方已 return，不计；
+                // V1.3.37: 数据统计采集点——演示触发文本（智能/全部任务选择）在上方已 return，不计；
                 // 一次发送最多记一条，三类互斥分流：命中简单问答规则 → chat_simple_qa；
                 // 否则已选 chatbot（任务标签）→ chatbot_use；否则带着案件标签 → chat_case_qa
+                // 任务与案件可同时携带，两者并存时按优先级记 chatbot_use（口径不变）
                 if (typeof recordUsageEvent === 'function') {
                     if (needsSimpleQAResponse(inputValue)) {
                         recordUsageEvent({ type: 'chat_simple_qa', question: inputValue });

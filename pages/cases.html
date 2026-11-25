@@ -240,6 +240,17 @@
             border-color: var(--accent-primary);
         }
 
+        /* v1.83: 承办人可搜索下拉 */
+        .handler-combo { position: relative; display: inline-flex; align-items: center; }
+        .handler-combo-input { min-width: 168px; padding-right: 34px; cursor: text; }
+        .handler-combo-clear { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--text-muted); cursor: pointer; padding: 2px 4px; font-size: 12px; }
+        .handler-combo-clear:hover { color: var(--accent-primary); }
+        .handler-combo-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; max-height: 260px; overflow-y: auto; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--hover-shadow); z-index: 120; display: none; padding: 4px; }
+        .handler-combo-menu.show { display: block; }
+        .handler-option { padding: 8px 12px; border-radius: 6px; font-size: 14px; color: var(--text-primary); cursor: pointer; white-space: nowrap; }
+        .handler-option:hover, .handler-option.active { background: var(--bg-secondary); color: var(--accent-primary); }
+        .handler-empty { padding: 8px 12px; font-size: 13px; color: var(--text-muted); }
+
         .filter-date-input {
             padding: 9px 12px;
             border: 1px solid var(--border-color);
@@ -3701,9 +3712,11 @@
                     </div>
                     <div class="filter-group">
                         <span class="filter-label">承办人：</span>
-                        <select class="filter-select" id="handlerFilter">
-                            <option value="">全部</option>
-                        </select>
+                        <div class="handler-combo" id="handlerCombo">
+                            <input type="text" class="filter-select handler-combo-input" id="handlerFilter" placeholder="全部承办人（可搜索）" autocomplete="off" title="输入关键词搜索承办人，或点选候选项精确筛选">
+                            <button type="button" class="handler-combo-clear" id="handlerClearBtn" title="清空承办人" style="display:none;"><i class="fas fa-times"></i></button>
+                            <div class="handler-combo-menu" id="handlerMenu"></div>
+                        </div>
                     </div>
                     <div class="filter-group only-mine-group">
                         <label class="filter-label only-mine-label" title="开启后仅显示当前登录用户为承办人之一的案件">
@@ -4150,8 +4163,8 @@
 
     <script src="../js/common.js?v=30"></script>
     <script src="../js/usage-events.js?v=2"></script>
-    <script src="../js/case-data.js?v=80"></script>
-    <script src="../js/cases.js?v=105"></script>
+    <script src="../js/case-data.js?v=81"></script>
+    <script src="../js/cases.js?v=106"></script>
     <script>
         // 退出登录（入口位于左侧导航栏底部头像菜单）
         function logout() {
