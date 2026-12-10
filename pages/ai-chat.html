@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>AI问答 - AI辅助办案系统</title>
+    <link href="../libs/font-awesome-all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/common.css?v=3">
+    <link rel="stylesheet" href="../css/ai-chat.css?v=2">
+    <style>
+        .aiq-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .aiq-page-header {
+            display: flex; align-items: center; gap: 14px;
+            padding: 14px 24px; background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color); flex-shrink: 0;
+        }
+        .aiq-back-btn {
+            width: 36px; height: 36px; border: 1px solid var(--border-color);
+            border-radius: 8px; background: var(--bg-secondary); color: var(--text-secondary);
+            cursor: pointer; font-size: 14px; transition: all .15s;
+        }
+        .aiq-back-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+        .aiq-page-title { font-size: 18px; font-weight: 600; color: var(--text-primary); }
+        .aiq-page-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .aiq-page-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+        .aiq-case-col {
+            width: 300px; flex: 0 0 300px; display: flex; flex-direction: column;
+            border-right: 1px solid var(--border-color); background: var(--bg-primary); overflow: hidden;
+        }
+        .aiq-case-section { padding: 12px 14px; border-bottom: 1px solid var(--border-color); }
+        .aiq-case-section-title {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 8px;
+        }
+        .aiq-case-section-title .aiq-case-count {
+            margin-left: auto; font-size: 11px; color: var(--text-muted); font-weight: 400;
+        }
+        .aiq-case-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+        .aiq-case-item {
+            display: flex; align-items: center; gap: 6px;
+            padding: 5px 8px; border-radius: 5px; background: var(--bg-secondary);
+            font-size: 12px; color: var(--text-secondary);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .aiq-case-item i { flex-shrink: 0; color: var(--text-muted); }
+        .aiq-case-empty { font-size: 12px; color: var(--text-muted); padding: 4px 8px; }
+        .aiq-case-footer { margin-top: auto; padding: 12px 14px; border-top: 1px solid var(--border-color); }
+        .aiq-generate-btn {
+            width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 9px 12px; border: 1px solid var(--accent-primary); border-radius: 6px;
+            background: var(--accent-primary); color: #fff;
+            font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer; transition: all .15s;
+        }
+        .aiq-generate-btn:hover { background: #1d4ed8; border-color: #1d4ed8; }
+        .aiq-chat-col { flex: 1; min-width: 0; display: flex; background: var(--bg-primary); }
+    </style>
+</head>
+<body class="as-page">
+    <div class="aiq-page">
+        <header class="aiq-page-header">
+            <button type="button" class="aiq-back-btn" onclick="backToCase()" title="返回案件详情页"><i class="fas fa-arrow-left"></i></button>
+            <div>
+                <div class="aiq-page-title">AI问答</div>
+                <div class="aiq-page-sub" id="aiqCaseInfo">-</div>
+            </div>
+        </header>
+        <div class="aiq-page-body">
+            <!-- v1.92: 左栏案件资料（只读；编辑需返回详情页） -->
+            <aside class="aiq-case-col" id="aiqCaseCol">
+                <div class="aiq-case-section">
+                    <div class="aiq-case-section-title"><i class="fas fa-folder-open"></i> 本案材料 <span class="aiq-case-count" id="aiqMaterialCount">0</span></div>
+                    <div class="aiq-case-list" id="aiqMaterialList"></div>
+                </div>
+                <div class="aiq-case-section">
+                    <div class="aiq-case-section-title"><i class="fas fa-puzzle-piece"></i> 要件清单 <span class="aiq-case-count" id="aiqElementCount">0</span></div>
+                    <div class="aiq-case-list" id="aiqElementList"></div>
+                </div>
+                <div class="aiq-case-section">
+                    <div class="aiq-case-section-title"><i class="fas fa-gavel"></i> 适用法条 <span class="aiq-case-count" id="aiqLawCount">0</span></div>
+                    <div class="aiq-case-list" id="aiqLawList"></div>
+                </div>
+                <div class="aiq-case-footer">
+                    <button type="button" class="aiq-generate-btn" onclick="generateFromAiChat()"><i class="fas fa-magic"></i> 生成文书</button>
+                </div>
+            </aside>
+            <!-- 右栏对话：沿用原抽屉内部 DOM 与渲染函数，零重写 -->
+            <main class="aiq-chat-col">
+                <div class="aiq-shell">
+                    <aside class="aiq-session-bar" id="aiqSessionBar">
+                        <button type="button" class="aiq-new-session-btn" onclick="createAiChatSession()" title="新建对话窗口">
+                            <i class="fas fa-plus"></i> 新建对话
+                        </button>
+                        <div class="aiq-session-list" id="aiqSessionList"></div>
+                    </aside>
+                    <div class="aiq-wrap">
+                        <div class="aiq-topbar" id="aiqTopbar" style="display:none;">
+                            <span class="aiq-topbar-scope" id="aiqTopbarScope"></span>
+                            <button type="button" class="aiq-clear-btn" id="aiqClearBtn" onclick="clearAiChat()" title="清空当前对话">
+                                <i class="fas fa-trash-alt"></i> 清空对话
+                            </button>
+                        </div>
+                        <div class="aiq-body" id="aiqBody"></div>
+                        <div class="aiq-input-area">
+                            <div class="aiq-input-toolbar">
+                                <span class="aiq-scope-static"><i class="fas fa-folder-open"></i> 检索范围：本案材料</span>
+                                <button type="button" class="aiq-faq-manage-btn" onclick="openAiChatFaqModal()" title="管理常用问题">
+                                    <i class="fas fa-sliders-h"></i> 管理常用问题
+                                </button>
+                            </div>
+                            <div class="aiq-faq-bar" id="aiqFaqBar"></div>
+                            <div class="aiq-input-box">
+                                <textarea class="aiq-input" id="aiqInput" rows="1" maxlength="500"
+                                    placeholder="输入你的问题，Enter 发送 / Shift+Enter 换行"
+                                    onkeydown="onAiChatInputKeydown(event)"
+                                    oninput="onAiChatInputInput()"></textarea>
+                                <button type="button" class="aiq-send-btn" id="aiqSendBtn" onclick="sendAiChatMessage()" disabled title="发送">
+                                    <i class="fas fa-arrow-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- v1.87: 常用问题管理弹窗（原抽屉内弹窗，层级 501/502 保留） -->
+    <div class="modal-overlay" id="aiqFaqOverlay" onclick="closeAiChatFaqModal()"></div>
+    <div class="modal-dialog aiq-faq-dialog" id="aiqFaqModal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="fas fa-star"></i> 管理常用问题</h3>
+            <button type="button" class="modal-close" onclick="closeAiChatFaqModal()" title="关闭"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="aiq-faq-add">
+                <input type="text" id="aiqFaqInput" placeholder="输入常用问题，回车添加" maxlength="100" onkeydown="onAiChatFaqKeydown(event)">
+                <button type="button" class="modal-btn-primary" onclick="addAiChatFaq()">添加</button>
+            </div>
+            <div class="aiq-faq-manage-list" id="aiqFaqManageList"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="modal-btn-secondary" onclick="closeAiChatFaqModal()">完成</button>
+        </div>
+    </div>
+
+    <script src="../js/common.js?v=16"></script>
+    <script src="../js/usage-events.js?v=2"></script>
+    <script src="../js/case-data.js?v=81"></script>
+    <!-- case-files.js 在本页仅作函数库（要件/会话/存笔记等），initPage 已加非详情页早退守卫 -->
+    <script src="../js/case-files.js?v=169"></script>
+    <script src="../js/ai-chat.js?v=2"></script>
+</body>
+</html>

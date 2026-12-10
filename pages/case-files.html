@@ -813,31 +813,90 @@
             flex-shrink: 0;
         }
 
-        /* ===== V1.2.27: 页面顶部右侧「案件级面板入口组」=====
-           本案要件 / 本案法条（胶囊按钮，点击弹右侧抽屉）┃ 历史文书（展开历史面板），竖线分隔 */
+        /* ===== v1.91: 页面顶部右侧「案件资料」下拉 + 文书工具栏 =====
+           对齐实际系统截图：案件资料 · 待完善 ⌄ ｜ 自动排版 · AI 精修 · 下载 · 重新配置 · 保存
+           原三个并列胶囊按钮（本案要件/本案法条/历史文书）收进下拉，原右栏结果头部的
+           精修/排版/保存/修改生成设置迁至此处；所有点击仍调用原函数，零迁移。 */
         .detail-header-right {
             display: flex;
             align-items: center;
             gap: 10px;
         }
-        .detail-header-divider {
-            width: 1px;
-            height: 20px;
-            background: var(--border-color);
-            flex-shrink: 0;
+        /* v1.92: 顶部 AI问答入口（动作入口，与案件资料并列，不进资料下拉） */
+        .aiq-top-entry {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 6px 10px; border: 1px solid var(--accent-primary);
+            border-radius: 6px; background: var(--accent-light);
+            color: var(--accent-primary); font-size: 12px; font-weight: 500;
+            font-family: inherit; cursor: pointer; transition: all .15s; white-space: nowrap;
         }
-        /* header 内入口按钮：自适应宽度胶囊，尺寸按 header 规格缩小 */
-        .detail-header-right .case-elements-entry-btn {
-            width: auto;
-            padding: 6px 12px;
-            gap: 8px;
-        }
-        /* V1.2.28: 基础样式已中性化（background: var(--bg-secondary) 白底 = 与 header 背景区分），
-           此条保留作为 header 作用域内的显式兜底，防止被其他规则覆盖后"融"进 header 背景 */
-        .detail-header-right .case-elements-entry-btn.entry-optional {
+        .aiq-top-entry:hover { background: var(--accent-primary); color: #fff; }
+        .case-data-dropdown { position: relative; flex-shrink: 0; }
+        .case-data-trigger {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
             background: var(--bg-secondary);
-            border-color: var(--border-color);
+            color: var(--text-primary);
+            font-size: 12px; font-weight: 500; font-family: inherit;
+            cursor: pointer; transition: all .15s;
         }
+        .case-data-trigger:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+        .case-data-state {
+            padding: 1px 6px; border-radius: 10px;
+            background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 400;
+        }
+        .case-data-trigger .fa-chevron-down { font-size: 10px; color: var(--text-muted); transition: transform .15s; }
+        .case-data-dropdown.open .case-data-trigger .fa-chevron-down { transform: rotate(180deg); }
+        .case-data-menu {
+            display: none; position: absolute; top: calc(100% + 8px); right: 0;
+            width: 268px; padding: 6px; z-index: 420;
+            background: var(--bg-primary); border: 1px solid var(--border-color);
+            border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.12);
+        }
+        .case-data-dropdown.open .case-data-menu { display: block; }
+        .case-data-item {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            padding: 9px 10px; border: none; border-radius: 7px;
+            background: transparent; text-align: left; font-family: inherit; cursor: pointer;
+        }
+        .case-data-item:hover { background: var(--accent-light); }
+        .case-data-item-icon {
+            width: 30px; height: 30px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 7px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 13px;
+        }
+        .case-data-item-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+        .case-data-item-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+        .case-data-item-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .case-data-item .entry-badge { flex-shrink: 0; }
+        .case-data-item .entry-count { margin-left: 4px; }
+
+        /* 顶部工具栏：仅生成完成态显示（由 setLayoutState 同步 .detail-header.generated） */
+        .header-doc-actions { display: none; align-items: center; gap: 6px; }
+        .detail-header.generated .header-doc-actions { display: flex; }
+        /* v1.97: 生成完成态隐藏前置问答入口，与 AI 精修等文书工具栏互斥；回配置态自动恢复 */
+        .detail-header.generated .aiq-top-entry { display: none; }
+        .header-doc-actions button {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 6px 10px; border: 1px solid var(--border-color);
+            border-radius: 6px; background: var(--bg-primary);
+            color: var(--text-primary); font-size: 12px; font-weight: 500;
+            font-family: inherit; cursor: pointer; white-space: nowrap; transition: all .15s;
+        }
+        .header-doc-actions button:hover:not(:disabled) { border-color: var(--accent-primary); color: var(--accent-primary); }
+        .header-doc-actions .header-refine-btn { border-color: var(--accent-primary); color: var(--accent-primary); }
+        .header-doc-actions .header-refine-btn:hover:not(:disabled) { background: var(--accent-primary); color: #fff; }
+        .header-doc-actions .header-save-btn {
+            border-color: var(--accent-primary); background: var(--accent-primary); color: #fff;
+        }
+        .header-doc-actions .header-save-btn:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+        .header-doc-actions button:disabled { opacity: .5; cursor: not-allowed; }
+        /* 原结果区按钮 class 保留，display 由顶部工具栏统一接管 */
+        .detail-header.generated .result-reconfig-btn,
+        .detail-header.generated .result-save-btn,
+        .detail-header.generated .result-format-btn { display: inline-flex; }
         .gen-tab {
             padding: 12px 20px;
             border: none;
@@ -868,6 +927,49 @@
         .gen-panel { display: none; }
         .gen-panel.active { display: block; }
 
+        /* ===== v1.93: AI问答工作区（中栏原地切换，非浮框）=====
+           与生成区（coreMaterialsAlert / gen-tabs / gen-content）互斥：
+           body.aiq-mode 下隐藏生成区、显示问答工作区，标题栏与左侧材料树不受影响 */
+        /* 核心材料条由 JS 直接写内联 display，必须用 !important 才能压过（退出问答态后内联样式恢复原显隐） */
+        .detail-body.aiq-mode .core-materials-alert { display: none !important; }
+        .detail-body.aiq-mode .gen-tabs,
+        .detail-body.aiq-mode .gen-content { display: none; }
+        .aiq-view {
+            flex: 1; min-height: 0; display: none; position: relative;
+            flex-direction: column; background: var(--bg-primary); overflow: hidden;
+        }
+        .detail-body.aiq-mode .aiq-view { display: flex; }
+        .aiq-view-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 20px; border-bottom: 1px solid var(--border-color); flex-shrink: 0;
+            font-size: 13px; font-weight: 500; color: var(--text-primary);
+        }
+        .aiq-view-head i { color: var(--accent-primary); margin-right: 6px; }
+        .aiq-view-head-left { display: flex; align-items: center; gap: 14px; }
+        /* v1.95: 会话栏折叠/展开入口 */
+        .aiq-history-toggle {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 9px; border: 1px solid var(--border-color); border-radius: 6px;
+            background: var(--bg-secondary); color: var(--text-secondary);
+            font-size: 12px; font-family: inherit; cursor: pointer; transition: all .15s;
+        }
+        .aiq-history-toggle:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+        .aiq-history-toggle.active {
+            border-color: var(--accent-primary); color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.08);
+        }
+        .aiq-view-back {
+            border: 1px solid var(--border-color); background: var(--bg-secondary);
+            color: var(--text-secondary); border-radius: 6px; padding: 6px 10px;
+            font-size: 12px; font-family: inherit; cursor: pointer;
+        }
+        .aiq-view-back:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+        .aiq-view-footer {
+            display: flex; align-items: center; gap: 12px;
+            border-top: 1px solid var(--border-color); padding: 8px 20px; flex-shrink: 0;
+            font-size: 11px; color: var(--text-muted);
+        }
+
         /* ===== V1.2.23: AI问答对话组件 =====
            V1.3 A24: 由中间栏第三个视图迁为右侧抽屉 #aiChatDrawer（复用 .case-elements-drawer 体系）。
            原 .gen-content.chat-mode 与 #panel-chat.active 两条规则随迁移删除；
@@ -884,14 +986,19 @@
             flex: 1;
             min-height: 0;
         }
-        /* v1.87: 左侧会话栏 + 右侧对话区 */
+        /* v1.87: 对话区（v1.96 起会话栏改为浮框，不再占中栏宽度） */
         .aiq-shell { display: flex; flex: 1; min-height: 0; }
+        /* v1.96: 历史会话浮框——锚定头部【历史对话】按钮下方、右对齐，默认关闭 */
         .aiq-session-bar {
-            width: 180px; flex: 0 0 180px;
-            display: flex; flex-direction: column;
-            border-right: 1px solid var(--border-color);
-            background: var(--bg-secondary); min-height: 0;
+            display: none;
+            position: absolute; top: 46px; right: 20px; z-index: 30;
+            width: 240px; max-height: calc(100% - 58px);
+            flex-direction: column; overflow: hidden;
+            border: 1px solid var(--border-color); border-radius: 8px;
+            background: var(--bg-secondary);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
         }
+        .aiq-session-bar.open { display: flex; }
         .aiq-new-session-btn {
             margin: 10px 8px 6px; padding: 8px;
             border: 1px solid var(--accent-primary); border-radius: 6px;
@@ -4153,21 +4260,54 @@
                         <div class="detail-subtitle" id="caseNumber" data-page-node-id="t0femadrm3ufdLzGqbLG0W">-</div>
                     </div>
                 </div>
-                <div class="detail-header-right" data-page-node-id="6FhTm7EzhXAAfKYKLfCXI8">
-                    <!-- ===== V1.2.27: 案件级面板入口组 =====
-                         本案要件 / 本案法条（点击弹右侧抽屉）与「历史文书」（展开历史面板）同属一组，竖线分隔 -->
-                    <button type="button" class="case-elements-entry-btn entry-optional" id="caseElementsEntryBtn" onclick="toggleElementsDrawer()" title="查看本案要件（可选引入）" data-page-node-id="OScD5bCKjG1Kh5jq03YmKq">
-                        <span class="entry-left" data-page-node-id="wstD2GRM7mt7qTwzyf0RaD"><i class="fas fa-puzzle-piece" data-page-node-id="xwQcbHkZQQ3vfjWXKRzVRf"></i> 本案要件 <span class="entry-count" id="caseElementsEntryCount" data-page-node-id="cuq1CB38RhipWTqIHGJyFJ">0</span></span>
-                        <span class="entry-badge optional" id="caseElementsEntryBadge">选填</span>
-                    </button>
-                    <button type="button" class="case-elements-entry-btn entry-required" id="caseLawsEntryBtn" onclick="toggleLawsDrawer()" title="查看本案法条（生成文书前需确认）" data-page-node-id="qOBUqaUJYfuElWywHHtnAy">
-                        <span class="entry-left" data-page-node-id="iIRLSTVxJMaadhRnvPlUM8"><i class="fas fa-gavel" data-page-node-id="lAQooDVkprEw6V6jVf9lJs"></i> 本案法条 <span class="entry-count" id="caseLawsEntryCount" data-page-node-id="RSCLddjoIAP2jp9CowfAfA">-</span></span>
-                        <span class="entry-badge pending" id="caseLawsEntryBadge">待确认</span>
-                    </button>
-                    <span class="detail-header-divider" data-page-node-id="detailHeaderDividerNode"></span>
-                    <button class="detail-action-btn" id="caseHistoryDocsBtn" onclick="toggleHistoryTasks()" title="查看历史文书版本" data-page-node-id="ZIQwVLzTWC0bnKZR5oOcIq">
-                        <i class="fas fa-file-alt" data-page-node-id="Ng8ulvAuNgTKEZpDq39Gew"></i> 历史文书
-                    </button>
+                <div class="detail-header-right" data-page-node-id="6FhTm7EzhXAAfKYKLfCXI8" id="detailHeaderRight">
+                    <!-- ===== v1.92: AI问答独立页入口，与案件资料并列（不进下拉、不在材料树） ===== -->
+                    <button type="button" class="aiq-top-entry" id="aiqTopEntryBtn" onclick="openAiChatPage()" title="基于本案材料的智能问答"><i class="fas fa-comments"></i> AI问答</button>
+                    <!-- ===== v1.91: 案件资料下拉（原三个并列入口收进此处，id 与状态徽标全部保留，点击仍走原函数） ===== -->
+                    <div class="case-data-dropdown" id="caseDataDropdown">
+                        <button type="button" class="case-data-trigger" id="caseDataTrigger" onclick="toggleCaseDataDropdown(event)" aria-expanded="false" title="查看本案要件、适用法条与历史文书">
+                            <i class="fas fa-book-open"></i>
+                            <span>案件资料</span>
+                            <span class="case-data-state" id="caseDataState">待完善</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="case-data-menu" id="caseDataMenu">
+                            <button type="button" class="case-data-item" id="caseElementsEntryBtn" onclick="openCaseDataPanel('elements')" title="查看本案要件（可选引入）">
+                                <i class="fas fa-list-check case-data-item-icon"></i>
+                                <span class="case-data-item-body">
+                                    <span class="case-data-item-title">要件清单 <span class="entry-count" id="caseElementsEntryCount">0</span></span>
+                                    <span class="case-data-item-sub" id="caseDataElementsSub">尚未配置，点击添加</span>
+                                </span>
+                                <span class="entry-badge optional" id="caseElementsEntryBadge">选填</span>
+                            </button>
+                            <button type="button" class="case-data-item" id="caseLawsEntryBtn" onclick="openCaseDataPanel('laws')" title="查看本案法条（生成文书前需确认）">
+                                <i class="fas fa-gavel case-data-item-icon"></i>
+                                <span class="case-data-item-body">
+                                    <span class="case-data-item-title">适用法条 <span class="entry-count" id="caseLawsEntryCount">-</span></span>
+                                    <span class="case-data-item-sub" id="caseDataLawsSub">有候选法条待确认</span>
+                                </span>
+                                <span class="entry-badge pending" id="caseLawsEntryBadge">待确认</span>
+                            </button>
+                            <button type="button" class="case-data-item" id="caseHistoryDocsBtn" onclick="openCaseDataPanel('docs')" title="查看历史文书版本">
+                                <i class="fas fa-file-lines case-data-item-icon"></i>
+                                <span class="case-data-item-body">
+                                    <span class="case-data-item-title">案件文书</span>
+                                    <span class="case-data-item-sub" id="caseDataDocsSub">查看本案历史生成结果</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ===== v1.91: 顶部文书工具栏（生成完成态显示，点击行为与迁移前完全一致） ===== -->
+                    <div class="header-doc-actions" id="headerDocActions">
+                        <button type="button" class="result-format-btn" id="caseDocFormatBtn" onclick="formatDocumentLayout()" title="手动触发全量格式排版（案号/签章/落款）">
+                            <i class="fas fa-align-left" id="caseDocFormatBtnIcon"></i> <span id="caseDocFormatBtnLabel">自动排版</span>
+                        </button>
+                        <button type="button" class="result-refine-btn header-refine-btn" id="resultRefineBtn" onclick="refineResult()" title="基于当前文书内容进行多轮精修"><i class="fas fa-magic"></i> AI 精修</button>
+                        <button type="button" id="headerDownloadBtn" onclick="downloadResult()" title="下载文书"><i class="fas fa-download"></i> 下载</button>
+                        <button type="button" class="result-reconfig-btn" id="resultReconfigBtn" onclick="reconfigWithLatestSnapshot()" title="修改文书类型、示例、指令与已选材料，默认沿用最近一次生成时的设置"><i class="fas fa-sliders-h"></i> 重新配置</button>
+                        <button type="button" class="result-save-btn header-save-btn" id="resultSaveBtnTop" onclick="saveResult()" title="保存到历史文书"><i class="fas fa-save"></i> 保存</button>
+                    </div>
                 </div>
             </div>
 
@@ -4183,16 +4323,8 @@
                         <button onclick="toggleMaterialCol()" title="折叠/展开" data-page-node-id="35lny073fxKla3BElyC5xG"><i class="fas fa-chevron-left" data-page-node-id="HBxc3VDLKIOmYnFAyD3SD9"></i></button>
                     </div>
                     <!-- V1.2.26: 「本案要件」「本案法条」两个入口已迁至页面顶部右侧 header（.detail-header-right，
-                         案件级面板入口组）；材料树顶部固定条整条移除。V1.3 A24: 材料树顶部（搜索框上方）新增
-                         「AI问答」强调入口，点击滑出右侧抽屉（复用本案要件/本案法条抽屉体系） -->
-                    <button type="button" class="aiq-entry-btn" id="aiqEntryBtn" onclick="toggleAiChatDrawer()" title="基于本案材料的智能问答">
-                        <span class="aiq-entry-icon"><i class="fas fa-comments"></i></span>
-                        <span class="aiq-entry-text">
-                            <span class="aiq-entry-title">AI问答</span>
-                            <span class="aiq-entry-sub">基于本案材料智能问答</span>
-                        </span>
-                        <i class="fas fa-chevron-right aiq-entry-arrow"></i>
-                    </button>
+                         案件级面板入口组）；材料树顶部固定条整条移除。v1.92: 原材料树顶部的 AI问答入口已迁至页面顶部
+                         （与「案件资料」并列），点击跳转独立页 pages/ai-chat.html -->
                     <div class="material-search" data-page-node-id="sqIvslqtJ24MBvpdCRyKP3">
                         <div class="material-search-box" data-page-node-id="f3WtK2FGV7LDTRwCrINjGG">
                             <i class="fas fa-search" data-page-node-id="wV1ltNFfMr42oTY1b0Dxr3"></i>
@@ -4349,6 +4481,61 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- ===== v1.93: AI问答工作区（中栏原地切换，工作区本身非浮框/非抽屉）=====
+                         标题栏与左侧材料树保持原样；要件清单/适用法条仍只从「案件资料」下拉进入；
+                         材料树只新增「AI问答笔记」文件夹（v1.89）。会话/存笔记沿用原函数。
+                         v1.96: 头部两按钮左右对调；历史会话列表改为右对齐浮框，默认关闭。 -->
+                    <div class="aiq-view" id="aiqView">
+                        <div class="aiq-view-head">
+                            <div class="aiq-view-head-left">
+                                <!-- v1.96: 两按钮对调——【返回文书生成】在标题左侧 -->
+                                <button type="button" class="aiq-view-back" onclick="backToGenView()" title="返回文书生成视图"><i class="fas fa-arrow-left"></i> 返回文书生成</button>
+                                <span><i class="fas fa-comments"></i> AI问答 · 基于本案材料</span>
+                            </div>
+                            <!-- v1.96: 会话浮框开合入口（唯一入口，位于右侧，默认关闭） -->
+                            <button type="button" class="aiq-history-toggle" id="aiqHistoryToggleBtn" onclick="toggleAiChatSessionBar()" title="展开历史对话列表"><i class="fas fa-history"></i> 历史对话</button>
+                        </div>
+                        <div class="aiq-shell">
+                            <div class="aiq-wrap">
+                                <div class="aiq-topbar" id="aiqTopbar" style="display:none;">
+                                    <span class="aiq-topbar-scope" id="aiqTopbarScope"></span>
+                                    <button type="button" class="aiq-clear-btn" id="aiqClearBtn" onclick="clearAiChat()" title="清空当前对话">
+                                        <i class="fas fa-trash-alt"></i> 清空对话
+                                    </button>
+                                </div>
+                                <div class="aiq-body" id="aiqBody"></div>
+                                <div class="aiq-input-area">
+                                    <div class="aiq-input-toolbar">
+                                        <span class="aiq-scope-static"><i class="fas fa-folder-open"></i> 检索范围：本案材料</span>
+                                        <button type="button" class="aiq-faq-manage-btn" onclick="openAiChatFaqModal()" title="管理常用问题">
+                                            <i class="fas fa-sliders-h"></i> 管理常用问题
+                                        </button>
+                                    </div>
+                                    <div class="aiq-faq-bar" id="aiqFaqBar"></div>
+                                    <div class="aiq-input-box">
+                                        <textarea class="aiq-input" id="aiqInput" rows="1" maxlength="500"
+                                            placeholder="输入你的问题，Enter 发送 / Shift+Enter 换行"
+                                            onkeydown="onAiChatInputKeydown(event)"
+                                            oninput="onAiChatInputInput()"></textarea>
+                                        <button type="button" class="aiq-send-btn" id="aiqSendBtn" onclick="sendAiChatMessage()" disabled title="发送">
+                                            <i class="fas fa-arrow-up"></i>
+                                        </button>
+                                    </div>
+                                    <div class="aiq-view-footer">
+                                        <span id="aiqSavedHint">存入结果已沉淀到本案；笔记在材料树「AI问答笔记」，要件在顶部「案件资料」中查看。点击头部【返回文书生成】继续生成。</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- v1.96: 历史会话浮框（绝对定位、右对齐，默认关闭；不占中栏宽度） -->
+                        <aside class="aiq-session-bar" id="aiqSessionBar">
+                            <button type="button" class="aiq-new-session-btn" onclick="createAiChatSession()" title="新建对话窗口">
+                                <i class="fas fa-plus"></i> 新建对话
+                            </button>
+                            <div class="aiq-session-list" id="aiqSessionList"></div>
+                        </aside>
+                    </div>
                 </div>
 
                 <!-- Right Column: Result -->
@@ -4363,15 +4550,9 @@
                                 <div class="result-doc-info-sub" id="resultDocInfoSub"></div>
                             </div>
                         </div>
+                        <!-- v1.91: 操作按钮已全部迁至页面顶部工具栏，此处仅保留版本徽标与文书信息 -->
                         <div class="result-header-right" data-page-node-id="EnogWCQjD3kDWqUfnOWfWp" id="resultHeaderRight">
                             <button class="result-doc-version" id="resultDocVersionBadge" disabled title="当前文书版本"><i class="fas fa-code-branch"></i> 版本 第 <span id="resultDocVersionNo">1</span> 版</button>
-                            <button class="result-refine-btn" id="resultRefineBtn" onclick="refineResult()" title="基于当前文书内容进行多轮精修" data-page-node-id="gtMFp9ys1D7fBD0OTFHdwt"><i class="fas fa-magic" data-page-node-id="4k3sqGhpXbTnzmdAjjIE1P"></i> 文书精修</button>
-                            <!-- 清单第5项：文书排版放在文书精修旁，手动触发全量格式（案号/签章/落款） -->
-                            <button class="result-format-btn" id="caseDocFormatBtn" onclick="formatDocumentLayout()" title="手动触发全量格式排版（案号/签章/落款），本期默认不自动排版" data-page-node-id="Tdx7VbNq2mRkZLe4Yw9sFa">
-                                <i class="fas fa-align-left" id="caseDocFormatBtnIcon" data-page-node-id="Wq6mZf3nBx8rTk2vCd5uHs"></i> <span id="caseDocFormatBtnLabel" data-page-node-id="Pz4nKd9wQm2xLb7vNc3rJt">文书排版</span>
-                            </button>
-                            <button class="result-save-btn" id="resultSaveBtnTop" onclick="saveResult()" title="保存到历史文书"><i class="fas fa-save"></i> 保存</button>
-                            <button class="result-reconfig-btn" id="resultReconfigBtn" onclick="reconfigWithLatestSnapshot()" title="修改文书类型、示例、指令与已选材料，默认沿用最近一次生成时的设置" data-page-node-id="MngcOEcxQzDXxf0eFdN96Y"><i class="fas fa-sliders-h" data-page-node-id="8XCifZcQcQMmo7rvCOOpn2"></i> <span data-page-node-id="BPcBP3hBSdrE2BGKWA1raw">修改生成设置</span></button>
                         </div>
                     </div>
                     <!-- 生成结果区（默认显示） -->
@@ -4582,65 +4763,7 @@
         </div>
     </aside>
 
-    <!-- ===== V1.3 A24: AI问答抽屉（复用本案要件/本案法条抽屉样式体系；内容自中间栏 #panel-chat 迁移，
-         交互原样保留：空态/推荐问题/多轮对话/引用来源/存入本案要件/清空对话/仅本案材料检索范围） ===== -->
-    <div class="case-elements-overlay" id="aiChatOverlay" onclick="closeAiChatDrawer()"></div>
-    <aside class="case-elements-drawer aiq-drawer" id="aiChatDrawer" role="dialog" aria-label="AI问答">
-        <div class="case-elements-drawer-header">
-            <div class="case-elements-drawer-title">
-                <i class="fas fa-comments"></i>
-                <span>AI问答</span>
-            </div>
-            <button type="button" class="case-elements-drawer-close" onclick="closeAiChatDrawer()" title="关闭"><i class="fas fa-times"></i></button>
-        </div>
-        <div class="case-elements-drawer-body aiq-drawer-body" id="aiChatDrawerBody">
-            <div class="aiq-shell">
-                <!-- v1.87: 左侧会话栏（按案件隔离的历史对话） -->
-                <aside class="aiq-session-bar" id="aiqSessionBar">
-                    <button type="button" class="aiq-new-session-btn" onclick="createAiChatSession()" title="新建对话窗口">
-                        <i class="fas fa-plus"></i> 新建对话
-                    </button>
-                    <div class="aiq-session-list" id="aiqSessionList"></div>
-                </aside>
-                <div class="aiq-wrap">
-                <!-- 顶部范围条（有对话记录时显示） -->
-                <div class="aiq-topbar" id="aiqTopbar" style="display:none;">
-                    <span class="aiq-topbar-scope" id="aiqTopbarScope"></span>
-                    <button type="button" class="aiq-clear-btn" id="aiqClearBtn" onclick="clearAiChat()" title="清空当前对话">
-                        <i class="fas fa-trash-alt"></i> 清空对话
-                    </button>
-                </div>
-                <!-- 对话区（空态 / 对话流由 JS 渲染） -->
-                <div class="aiq-body" id="aiqBody"></div>
-                <!-- 输入区 -->
-                <div class="aiq-input-area">
-                    <div class="aiq-input-toolbar">
-                        <!-- V1.2.25: 检索范围收敛为仅本案材料，原「通用知识库」可选 chip 移除 -->
-                        <span class="aiq-scope-static">
-                            <i class="fas fa-folder-open"></i> 检索范围：本案材料
-                        </span>
-                        <button type="button" class="aiq-faq-manage-btn" onclick="openAiChatFaqModal()" title="管理常用问题">
-                            <i class="fas fa-sliders-h"></i> 管理常用问题
-                        </button>
-                    </div>
-                    <!-- v1.87: 常用问题 chips（点击快速提问，全局共享） -->
-                    <div class="aiq-faq-bar" id="aiqFaqBar"></div>
-                    <div class="aiq-input-box">
-                        <textarea class="aiq-input" id="aiqInput" rows="1" maxlength="500"
-                            placeholder="输入你的问题，Enter 发送 / Shift+Enter 换行"
-                            onkeydown="onAiChatInputKeydown(event)"
-                            oninput="onAiChatInputInput()"></textarea>
-                        <button type="button" class="aiq-send-btn" id="aiqSendBtn" onclick="sendAiChatMessage()" disabled title="发送">
-                            <i class="fas fa-arrow-up"></i>
-                        </button>
-                    </div>
-                </div>
-                </div>
-            </div>
-        </div>
-    </aside>
-
-    <!-- v1.87: 常用问题管理弹窗 -->
+    <!-- v1.93: AI问答工作区已回到详情页中栏，常用问题弹窗随之搬回（层级 501/502 保留） -->
     <div class="modal-overlay" id="aiqFaqOverlay" onclick="closeAiChatFaqModal()"></div>
     <div class="modal-dialog aiq-faq-dialog" id="aiqFaqModal" onclick="event.stopPropagation()">
         <div class="modal-header">
@@ -4727,7 +4850,7 @@
     <script src="../js/law-library.js?v=1"></script>
     <!-- V1.2.10: 案件信息编辑弹框公共组件（详情页内弹出，不跳列表页） -->
     <script src="../js/case-edit-dialog.js?v=1"></script>
-    <script src="../js/case-files.js?v=161"></script>
+    <script src="../js/case-files.js?v=175"></script>
     <script>
         // 退出登录（入口位于左侧导航栏底部头像菜单）
         function logout() {

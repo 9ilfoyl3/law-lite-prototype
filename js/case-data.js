@@ -3220,7 +3220,7 @@ function addDocumentVersion(caseId, versionData) {
     // V1.3.34: 数据统计采集点——仅 original（保存落库）计入「文书生成数」；精修（polish）不计。
     // 维度/业务字段全部写时快照（usage-events.js）：删除案件或文书后历史统计不变。
     // quick/batch 调用方通过 versionData.statGenMethod 区分生成方式（该字段不落库）。
-    // V1.3.38: AI问答「存入本案文书」传 statSkipUsage=true 跳过埋点（内部参数，不落库、不改事件结构）
+    // V1.3.38 / V1.3.39: AI问答「存入本案笔记」（原「存入本案文书」）传 statSkipUsage=true 跳过埋点（内部参数，不落库、不改事件结构）
     if (versionData.type === 'original' && !versionData.statSkipUsage && typeof recordUsageEvent === 'function') {
         recordUsageEvent({
             type: 'doc_generate',
