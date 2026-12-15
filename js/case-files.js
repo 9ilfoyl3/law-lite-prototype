@@ -1,4 +1,8 @@
 // ============ Case Files Page JavaScript ============
+// v2.35 分步内容常态化展示 + 一键清空（交互说明 v1.106）：按案件 localStorage 草稿（caseAssistant_stepDraft_${caseId}），签名=步骤序列+workflow+案字防两审串用；renderSteps 末尾自动保存、refreshStepsConfig 后恢复；取消切 tab 清空；新增清空按钮（二次确认）+只读隐藏
+// v2.34 分步材料提示文案书面化（交互说明 v1.105）：原告身份证明/授权委托书/主要证据材料/一审民事判决书/上诉状·答辩状/证据材料；用户要求保留「笔录」不改庭审笔录
+// v2.33 二审分步生成材料提示按业务口径调整（交互说明 v1.104）：基准表 stepMaterialHints 更新二审五步（原审查明认定/上诉人诉讼/被上诉人抗辩/争议焦点/事实认定）；一审仍由 v2.32 的 firstInstanceStepMaterialHints 覆盖 dispute/facts，两审互不串改
+// v2.32 一审分步生成材料提示按业务口径调整（交互说明 v1.103）：新增 firstInstanceStepMaterialHints 覆盖一审四步原告/被告/争议焦点/事实认定；二审争议焦点、事实认定与一审共用 step id，按步骤序列 isSecondInstanceSteps() 分表隔离，民终提示不变
 // v2.31 要件抽屉交互增强（V1.2.1 PRD 第八章）：1)一键生成取消整体加载遮罩，改为逐条错峰完成、每完成一条就地刷新该卡片（refreshElementItemDom），批量运行期间已答要件【编辑/重新生成/内容优化】全程可操作；2)未答要件新增单条【生成答案】按钮（generateSingleElementAnswer，含单条生成中指示）；3)标准/我的要件支持个案移除（removeElementFromCase，记录存 localStorage.caseElementsRemoved_${caseId}，仅本案生效不动后台模板与个人预设，答案/优化记录/勾选联动清理）；4)抽屉底部新增「恢复默认要件」入口（restoreDefaultElements，仅存在移除记录时显示）；5)mergeCaseElements/loadCaseElementsAll 加载时过滤已移除要件；6)移除 caseElementsLoading 整体遮罩相关逻辑
 // v2.30 文书生成结果接入可复用文档编辑器：1)流式输出速度加快；2)流式输出期间禁用【文书精修】【重新配置】按钮，完成后启用；3)流式输出完成后右栏自动渲染 DocEditor，用户可直接编辑文书；4)保存/下载/精修均读取编辑器最新内容
 // v2.29 本案要件内联编辑与生成联动优化：1)内联编辑区移除"修改答案"文字标签与 placeholder，仅保留文本框与保存/取消按钮；2)新增 hasExistingElementAnswers/collectExistingElementAnswers 辅助函数；3)generateByMaterial（一步生成）、compileSteps（分步生成编译）新增"已 AI 总结则默认引入"逻辑——caseElementsAnswers 存在任意要件答案时不再弹框，直接引入已生成要件答案并直接生成，友好提示告知；未做过 AI 总结时维持原弹框询问逻辑；4)compileSteps 要件范围同步用 mergeCaseElements 合并个案要件（与 generateByMaterial 一致）
@@ -18,6 +22,129 @@
 // v2.14 指令标签优先读管理后台 adminPromptTemplates；模板渲染兼容对象结构
 // v2.13 支持管理后台只读模式（?readonly=1）：隐藏编辑/删除/生成按钮
 // v2.12 材料生成【生成文书】按钮在未选材料或未选文书类型时置灰禁用
+
+// ===== 分步内容草稿本地持久化（v2.35 / 交互说明 v1.106） =====
+// 按案件存 localStorage，模拟服务端「按用户+案件存草稿」。真实系统改服务端存储即可。
+// 结构: { signature, savedAt, stepStates, expandedStepIndex, steps: { [stepId]: { items, materials:[fileId], followUps, originalItems, genMethod } } }
+// signature = 步骤 id 序列 + workflowId + 案字；不匹配（换流程/换案字）则不恢复，避免一审/二审内容串用。
+const STEP_DRAFT_KEY_PREFIX = 'caseAssistant_stepDraft_';
+
+function getStepDraftKey() {
+    return STEP_DRAFT_KEY_PREFIX + (caseId || '');
+}
+
+function getStepDraftSignature() {
+    const ids = (stepsConfig || []).map(s => s.id).join('|');
+    const caseWord = (typeof extractCaseWordFromCaseNumber === 'function') ? extractCaseWordFromCaseNumber() : '';
+    return `${ids}@@${stepWorkflowId || ''}@@${caseWord || ''}`;
+}
+
+// 是否有可持久化的实质内容（任一步有生成文本 / 已选材料 / 完成态）
+function hasStepDraftContent() {
+    if (!caseId || !(stepsConfig || []).length) return false;
+    const hasState = (stepStates || []).some(st => st === 'done' || st === 'current');
+    if (hasState) return true;
+    return stepsConfig.some(s => {
+        const d = stepData[s.id];
+        if (!d) return false;
+        return (d.items && d.items.length > 0) || (d.materials && d.materials.size > 0);
+    });
+}
+
+// 落盘：Set 类型 materials 转数组，保留优化记录/原内容快照/手动输入标记
+function saveStepDraft() {
+    if (isReadOnly || !caseId || !(stepsConfig || []).length) return;
+    if (!hasStepDraftContent()) return;  // 空内容不写，避免覆盖已有草稿
+    try {
+        const steps = {};
+        stepsConfig.forEach(s => {
+            const d = stepData[s.id];
+            if (!d) return;
+            steps[s.id] = {
+                items: Array.isArray(d.items) ? d.items.slice() : [],
+                materials: d.materials ? [...d.materials] : [],
+                ...(d.followUps ? { followUps: d.followUps } : {}),
+                ...(d.originalItems ? { originalItems: d.originalItems } : {}),
+                ...(d.genMethod ? { genMethod: d.genMethod } : {})
+            };
+        });
+        const payload = {
+            signature: getStepDraftSignature(),
+            savedAt: Date.now(),
+            stepStates: (stepStates || []).slice(),
+            expandedStepIndex: expandedStepIndex,
+            steps
+        };
+        localStorage.setItem(getStepDraftKey(), JSON.stringify(payload));
+    } catch (e) { /* 存储失败静默降级，不影响生成流程 */ }
+}
+
+// 恢复：仅当签名匹配当前步骤序列/流程/案字时生效；Set 从数组还原
+// 返回 true 表示恢复成功（调用方据此可跳过后续初始化）
+function restoreStepDraft() {
+    if (isReadOnly || !caseId || !(stepsConfig || []).length) return false;
+    try {
+        const raw = localStorage.getItem(getStepDraftKey());
+        if (!raw) return false;
+        const draft = JSON.parse(raw);
+        if (!draft || draft.signature !== getStepDraftSignature()) return false;
+        if (!draft.steps || !Array.isArray(draft.stepStates) || draft.stepStates.length !== stepsConfig.length) return false;
+
+        stepData = {};
+        stepsConfig.forEach(s => {
+            const d = draft.steps[s.id];
+            stepData[s.id] = {
+                items: d && Array.isArray(d.items) ? d.items.slice() : [],
+                materials: new Set(d && Array.isArray(d.materials) ? d.materials : []),
+                ...(d && d.followUps ? { followUps: d.followUps } : {}),
+                ...(d && d.originalItems ? { originalItems: d.originalItems } : {}),
+                ...(d && d.genMethod ? { genMethod: d.genMethod } : {})
+            };
+        });
+        stepStates = draft.stepStates.slice();
+        if (typeof draft.expandedStepIndex === 'number' && draft.expandedStepIndex >= 0 && draft.expandedStepIndex < stepsConfig.length) {
+            expandedStepIndex = draft.expandedStepIndex;
+        }
+        return true;
+    } catch (e) { return false; }
+}
+
+// 清空：删除草稿并重渲染为空白步骤序列（二次确认在调用方）
+function clearStepDraft() {
+    if (guardReadOnly('clearStepDraft')) return;
+    if (!hasStepDraftContent()) {
+        showNotification('暂无分步内容可清空', 'info');
+        return;
+    }
+    if (!confirm('确认清空本案分步生成内容？各步骤的生成文本、已选材料与优化记录都将清除，且不可恢复。')) return;
+    try { localStorage.removeItem(getStepDraftKey()); } catch (e) { /* ignore */ }
+    stepData = {};
+    stepStates = stepsConfig.map(() => 'waiting');
+    expandedStepIndex = 0;
+    renderSteps();
+    updateStepDraftBar();
+    showNotification('分步内容已清空', 'success');
+}
+
+// 顶部草稿条显隐与文案（有内容才显示清空按钮）
+function updateStepDraftBar() {
+    const bar = document.getElementById('stepDraftBar');
+    if (!bar) return;
+    if (isReadOnly || !hasStepDraftContent()) { bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    const stampEl = document.getElementById('stepDraftStamp');
+    if (stampEl) {
+        let text = '已自动保存上次生成内容';
+        try {
+            const raw = localStorage.getItem(getStepDraftKey());
+            if (raw) {
+                const t = JSON.parse(raw).savedAt;
+                if (t) text += ' · ' + new Date(t).toLocaleString('zh-CN', { hour12: false });
+            }
+        } catch (e) { /* ignore */ }
+        stampEl.textContent = text;
+    }
+}
 
 // ===== 全局变量 =====
 let caseId = '';
@@ -57,16 +184,22 @@ let stepTemplate = '';                      // 分步生成视图中的文书模
 let stepRequirement = '';                   // 分步生成视图中的指令
 
 // ===== 每步材料选择建议（写死） =====
+// v2.32 / 交互说明 v1.103：新增一审（民初）专用提示表。
+// 一审的 dispute / facts 与二审共用 step id，故按当前步骤序列（是否为二审）分别取表，
+// 避免把一审口径串到民终的「争议焦点 / 事实认定」两步。
+// v2.33：二审五步文案直接更新在下方基准表 stepMaterialHints（原审查明认定/上诉人诉讼/被上诉人抗辩/dispute/facts），
+// 一审命中同 id 时由 firstInstanceStepMaterialHints 覆盖，互不串改。
 const stepMaterialHints = {
     plaintiff: '建议选择起诉状、原告证据清单、原告身份证明、授权委托书等',
     defendant: '建议选择答辩状、被告证据清单、被告身份证明、质证意见等',
-    dispute: '建议选择起诉状、答辩状、证据清单、争议焦点整理材料等',
-    facts: '建议选择证据材料、庭审笔录、调查取证材料、鉴定意见等',
+    // v2.34: 二审口径书面化（"上诉/答辩"→"上诉状/答辩状"、"证据"→"证据材料"），一审由覆盖表兜底
+    dispute: '建议选择上诉状、答辩状、笔录等',
+    facts: '建议选择上诉状、答辩状、笔录、证据材料等',
     verdict: '建议选择证据材料、庭审笔录、法律意见书、调解记录等',
-    // 民终（二审）专属步骤
-    originalReview: '建议选择原审判决书、原审起诉状、原审证据材料、原审庭审笔录等',
-    appellant: '建议选择上诉状、上诉人证据清单、上诉理由书、新证据材料等',
-    appellee: '建议选择答辩状、被上诉人证据清单、质证意见、被上诉人代理词等',
+    // 民终（二审）专属步骤（v2.34 / 交互说明 v1.105：文案书面化，保留"笔录"口径）
+    originalReview: '建议选择一审民事判决书等',
+    appellant: '建议选择上诉状、变更上诉请求、笔录等',
+    appellee: '建议选择答辩状、补充答辩状、笔录等',
     trialFocus: '建议选择起诉状、答辩状、证据清单、争议焦点整理等',
     questions: '建议选择庭审笔录、证据材料、争议焦点整理等',
     notes: '建议选择庭审安排、当事人信息、程序性文书等',
@@ -82,6 +215,21 @@ const stepMaterialHints = {
     respondent: '建议选择答复书、被申请人身份证明、原行政行为依据材料等',
     decision: '建议选择行政复议申请书、答复书、证据材料、法律依据等'
 };
+
+// 一审（民初）专用提示表（v2.32 / 交互说明 v1.103）：业务按实际办案口径确认后的四步材料。
+// 仅覆盖一审四步；二审命中同 id 的步骤仍走 stepMaterialHints 原表。
+const firstInstanceStepMaterialHints = {
+    plaintiff: '建议选择起诉状、原告身份证明、授权委托书等',
+    defendant: '建议选择答辩状、笔录、补充答辩意见等',
+    dispute: '建议选择答辩状、起诉状、笔录等',
+    facts: '建议选择答辩状、起诉状、笔录、主要证据材料等'
+};
+
+// 当前步骤序列是否为二审：以步骤 id 判定（二审首步为 originalReview / 含 appellant 等专属 id）。
+// 用步骤 id 而非案字，避免案字缺失或改动时提示串审级。
+function isSecondInstanceSteps() {
+    return (stepsConfig || []).some(s => s.id === 'originalReview' || s.id === 'appellant' || s.id === 'appellee');
+}
 
 // ===== 分步生成步骤序列（V1.1 硬编码） =====
 // v2.21 按会议调整：步骤序列硬编码前端，不依赖 agentflow SSE 动态返回
@@ -1038,11 +1186,7 @@ function switchToStepView(options = {}) {
         updateAllSelectedCounts();
     }
     syncStepConfigFromMaterial();
-    refreshStepsConfig();
-    // 进入分步视图时，每步材料默认清空，由用户逐一手动选择
-    stepsConfig.forEach(s => {
-        stepData[s.id] = { items: [], materials: new Set() };
-    });
+    refreshStepsConfig();  // v2.35: 内部已尝试恢复上次草稿；不再强制清空各步材料
     // V1.3 A24: AI问答已迁出为右侧抽屉，中间栏仅剩材料生成/分步生成两个视图
     document.querySelectorAll('.gen-panel').forEach(p => p.classList.remove('active'));
     document.getElementById('panel-steps').classList.add('active');
@@ -1090,20 +1234,8 @@ function buildStepSelectedMaterialsSummary(effectiveMats) {
 }
 
 function backToMainView() {
-    // v2.23 (任务 9.3): Tab 切换前检查分步视图已选材料，弹确认框
-    if (typeof stepsConfig !== 'undefined' && typeof stepData !== 'undefined') {
-        const hasStepMaterials = stepsConfig.some(s => {
-            const d = stepData[s.id];
-            return d && d.materials && d.materials.size > 0;
-        });
-        if (hasStepMaterials) {
-            if (!confirm('切换至材料生成将清空各步骤已选材料，是否继续？')) return;
-            // v2.24 (任务 9.3): 确认后实际清空分步生成各步骤已选材料
-            stepsConfig.forEach(s => {
-                stepData[s.id] = { items: [], materials: new Set() };
-            });
-        }
-    }
+    // v2.35: 取消 v2.23/v2.24 的「切回材料生成清空各步材料」逻辑——分步内容现按案件持久化，
+    // 切走再切回应保留（清空只能经【清空分步内容】按钮显式触发）
     syncMaterialConfigFromStep();
     // V1.3 A24: AI问答已迁出为右侧抽屉，中间栏仅剩材料生成/分步生成两个视图
     document.querySelectorAll('.gen-panel').forEach(p => p.classList.remove('active'));
@@ -1290,9 +1422,7 @@ function reconfigWithLatestSnapshot() {
     // 4. 生成方式：若原为分步生成，切换到分步生成视图
     if (latest.genMethod === 'step') {
         switchToStepView({ auto: false });
-        // v1.46 链 D: 移除 stepGenerationStarted，分步生成视图自动展示步骤
-        stepStates = stepsConfig.map(() => 'waiting');
-        stepData = {};
+        // v2.35: 不再强制清空 stepStates/stepData——重新配置沿用了「展示上次内容」口径
         resetStepFlowUI();
     } else {
         // 材料生成视图：确保回到材料生成 tab
@@ -2523,6 +2653,8 @@ function refreshStepsConfig() {
     stepsConfig = getStepsConfigForDocTypeWithFallback(docTypeKey, caseWord, cause, currentStepPlanId, caseStage);
     stepStates = stepsConfig.map(() => 'waiting');
     stepData = {};
+    // v2.35: 重置后尝试恢复本案上次内容（签名匹配才生效），实现「每次进入分步生成展示上次内容」
+    restoreStepDraft();
 }
 
 // v1.22: 从当前案件案号提取案字（如 民初/民终/刑初...）
@@ -2713,6 +2845,7 @@ function renderSteps() {
         }
         list.innerHTML = `<div style="color:var(--text-muted);padding:20px;text-align:center;">${hint}</div>`;
         if (viewHint) viewHint.style.display = hideHint ? 'none' : '';
+        updateStepDraftBar();
         return;
     }
     if (viewHint) viewHint.style.display = '';
@@ -2937,6 +3070,9 @@ function renderSteps() {
     }
 
     updateStepGenerationButtons();
+    // v2.35: 每次渲染即落盘（生成完成/编辑/追问/选材料后自动保存），并刷新顶部草稿条
+    saveStepDraft();
+    updateStepDraftBar();
 }
 
 // v2.19: 用户手动触发某一步的生成（替代原【生成剩余步骤】按钮）
@@ -2992,7 +3128,9 @@ async function generateSingleStepManually(index) {
 // 渲染步骤的关联材料区域（紧凑标签 + 弹窗选择）
 // v1.86: 建议材料提示改「建议上传：」且常驻（未选/已选/无案件材料均显示）
 function renderStepMaterials(stepId) {
-    const hintText = (stepMaterialHints[stepId] || '').replace(/^建议选择/, '建议上传：');
+    // v2.32 / 交互说明 v1.103：一审取业务确认口径，二审沿用原表（dispute/facts 两审共用 id 靠此隔离）
+    const hintSource = isSecondInstanceSteps() ? stepMaterialHints : { ...stepMaterialHints, ...firstInstanceStepMaterialHints };
+    const hintText = (hintSource[stepId] || '').replace(/^建议选择/, '建议上传：');
     const hintHtml = hintText ? `<div class="step-material-hint"><i class="fas fa-lightbulb"></i> ${hintText}</div>` : '';
 
     const allFiles = caseItem.files || [];
@@ -4041,6 +4179,7 @@ function openLawsDrawer() {
 }
 
 function closeLawsDrawer() {
+    closeLawsDefaultModal(); // V1.2.34: 抽屉关闭时一并收起零勾选确认框，避免残留浮层
     document.getElementById('caseLawsOverlay').classList.remove('show');
     document.getElementById('caseLawsDrawer').classList.remove('show');
     caseLawsDrawerOpen = false;
@@ -4367,7 +4506,7 @@ function reretrieveLaws() {
 
 // ---- 生成模式 ----
 // V1.2.25: 生成前统一入口——已勾选法条 ≥ 1 条即视为已确认，**直接沿用、不再弹「本案法条」抽屉**；
-// 一条未勾时仍弹抽屉让用户勾选（避免"零法条生成"导致文书「法律适用依据」章节为空）。
+// 一条未勾时仍弹抽屉；V1.2.34 起零勾选不再硬拦截——确认后默认勾选 AI 推荐前三条（详见 10.15）。
 // 判定只看勾选数，不看 caseLawsState.confirmed 标记（对齐 V1.2 版本 PRD 10.14）。
 function proceedToGenerateWithLaws(callback) {
     const laws = getConfirmedLawsIfAny();
@@ -4413,8 +4552,10 @@ function updateLawsGenerateBtn() {
     // V1.2.8: 文案明示后果（勾选的法条将写入文书）
     btn.innerHTML = '<i class="fas fa-file-signature"></i> ' +
         (retrieving ? '法条检索中…' : '确认法条并生成文书（' + n + ' 条写入文书）');
-    btn.disabled = retrieving || n === 0;
-    btn.title = retrieving ? '正在检索适用法条，请稍候' : (n === 0 ? '请至少确认 1 条适用法条' : '');
+    // V1.2.34: 零勾选不再置灰——避免「必须勾法条」的硬门槛阻塞生成；仅在检索中禁用
+    btn.disabled = retrieving;
+    btn.title = retrieving ? '正在检索适用法条，请稍候'
+        : (n === 0 ? '未勾选法条时，将默认勾选 AI 推荐前三条并生成文书' : '');
 }
 
 function confirmLawsGenerate() {
@@ -4425,7 +4566,8 @@ function confirmLawsGenerate() {
     }
     const laws = collectSelectedLaws();
     if (laws.length === 0) {
-        showNotification('请至少确认 1 条适用法条', 'warning');
+        // V1.2.34: 不再拦截返回，弹确认框由用户决定是否默认勾选 AI 推荐前三条
+        openLawsDefaultModal();
         return;
     }
     const cb = lawsGenerateCallback;
@@ -4433,6 +4575,57 @@ function confirmLawsGenerate() {
     caseLawsState.confirmed = true;
     saveCaseLaws();
     refreshCaseLawsEntry();
+    exitLawsGenerateMode();
+    closeLawsDrawer();
+    if (typeof cb === 'function') cb(laws);
+}
+
+// ===== V1.2.34 / v1.102: 零勾选法条时的默认勾选确认 =====
+function getAiRecommendedLawsForDefault(limit) {
+    // 按数组原顺序（buildLawItems 的 core→optional），不按 UI 的「已选置顶」排序
+    return (caseLawsState.items || [])
+        .filter(function (i) { return i.source !== 'manual'; })
+        .slice(0, limit || 3);
+}
+
+function openLawsDefaultModal() {
+    const overlay = document.getElementById('caseLawsDefaultOverlay');
+    const modal = document.getElementById('caseLawsDefaultModal');
+    const desc = document.getElementById('caseLawsDefaultDesc');
+    const confirmBtn = document.getElementById('caseLawsDefaultConfirmBtn');
+    const aiCount = getAiRecommendedLawsForDefault(99).length;
+    const n = Math.min(3, aiCount);
+    if (desc) {
+        desc.innerHTML = aiCount > 0
+            ? '你尚未勾选适用法条。继续将默认勾选 <strong>AI 推荐的前 ' + n + ' 条</strong>法条，并写入文书「法律适用依据」章节。可在「本案法条」中再次调整。'
+            : '你尚未勾选适用法条，且当前没有 AI 推荐法条。请先通过「手动检索」添加，或点「AI推荐」重新生成。';
+    }
+    if (confirmBtn) confirmBtn.disabled = aiCount === 0;
+    if (overlay) overlay.classList.add('show');
+    if (modal) modal.classList.add('show');
+}
+
+function closeLawsDefaultModal() {
+    const overlay = document.getElementById('caseLawsDefaultOverlay');
+    const modal = document.getElementById('caseLawsDefaultModal');
+    if (overlay) overlay.classList.remove('show');
+    if (modal) modal.classList.remove('show');
+}
+
+function confirmLawsDefaultGenerate() {
+    const aiItems = getAiRecommendedLawsForDefault(3);
+    if (aiItems.length === 0) {
+        showNotification('暂无 AI 推荐法条，请先手动检索或重新生成', 'warning');
+        return;
+    }
+    aiItems.forEach(function (i) { i.selected = true; });
+    caseLawsState.confirmed = true;
+    saveCaseLaws();
+    refreshCaseLawsEntry();
+    renderLawsList();
+    const laws = collectSelectedLaws();
+    const cb = lawsGenerateCallback;
+    closeLawsDefaultModal();
     exitLawsGenerateMode();
     closeLawsDrawer();
     if (typeof cb === 'function') cb(laws);
@@ -6502,6 +6695,17 @@ const AIQ_FAQS_KEY = 'caseAssistant_aiChatFaqs';         // 全局常用问题�
 let aiChatSessions = [];                     // 当前案件的全部会话
 let aiChatCurrentId = '';                    // 当前会话 id
 // V1.2.25: 检索范围固定为「仅本案材料」，原 aiChatScope 的知识库维度已移除
+// v1.100: 输入框第二个图标纠正为【选择知识库】；选项仅原型内置，选择只存内存、刷新重置、零迁移
+const AIQ_KB_OPTIONS = [
+    { id: 'kb_civil', name: '民法典知识库', group: '法律法规库' },
+    { id: 'kb_criminal', name: '刑法知识库', group: '法律法规库' },
+    { id: 'kb_admin', name: '行政法知识库', group: '法律法规库' },
+    { id: 'kb_case', name: '类案裁判文书库', group: '类案与本院库' },
+    { id: 'kb_rule', name: '本院裁判规则库', group: '类案与本院库' },
+    { id: 'kb_guide', name: '办案指引库', group: '类案与本院库' }
+];
+let aiChatSelectedKbIds = [];
+let aiChatPendingSaveIdx = null;             // v1.101: 存笔记确认框待落库的回答索引（取消则不落库）
 
 function getAiChatCaseId() {
     return (typeof caseItem !== 'undefined' && caseItem && caseItem.id) ? caseItem.id : '__none__';
@@ -6607,7 +6811,8 @@ function openAiChatDrawer() {
     } else if (!aiChatCurrentId) {
         loadCaseAiChatSessions();
     }
-    if (!aiChatSessions.length) createAiChatSession({ silent: true });
+    // v1.98: 每次进入问答视图默认新建一条空对话（历史会话保留在【历史对话】浮框中可切换）
+    ensureFreshAiChatSession();
     // 三抽屉互斥：同一时刻只打开一个（要件抽屉生成模式下不被打断，口径与法条抽屉一致）
     if (caseElementsDrawerOpen && !drawerGenerateMode) closeElementsDrawer();
     if (caseLawsDrawerOpen) closeLawsDrawer();
@@ -6646,6 +6851,13 @@ function closeAiChatDrawer() {
 }
 
 // ---- v1.87: 会话栏（新建 / 切换 / 渲染） ----
+// v1.98: 进入问答视图默认新建空对话；若当前已是空会话则直接复用，避免反复进入留下多条空会话
+function ensureFreshAiChatSession() {
+    const cur = aiChatSessions.find(s => s.id === aiChatCurrentId);
+    if (cur && (!cur.messages || cur.messages.length === 0)) return;
+    createAiChatSession({ silent: true });
+}
+
 function createAiChatSession(options = {}) {
     if (aiChatGenerating && !options.force) {
         showNotification('AI 正在回答，请稍后再新建对话', 'warning');
@@ -6653,9 +6865,9 @@ function createAiChatSession(options = {}) {
     }
     if (aiChatTimer) { clearTimeout(aiChatTimer); aiChatTimer = null; }
     persistAiChatSessions();
-    // 当前会话为空时不留下多余空会话
+    // 当前会话为空时不留下多余空会话（v1.98: 仅剩一条空会话也清理，避免默认新对话堆积）
     const cur = aiChatSessions.find(s => s.id === aiChatCurrentId);
-    if (cur && (!cur.messages || cur.messages.length === 0) && aiChatSessions.length > 1) {
+    if (cur && (!cur.messages || cur.messages.length === 0) && aiChatSessions.length > 0) {
         aiChatSessions = aiChatSessions.filter(s => s.id !== aiChatCurrentId);
     }
     const sess = {
@@ -6716,7 +6928,8 @@ function renderAiChatSessions() {
 function renderAiChatFaqBar() {
     const bar = document.getElementById('aiqFaqBar');
     if (!bar) return;
-    bar.innerHTML = loadAiChatFaqs().map(q => `
+    // v1.99: 左侧固定「常用问题」标签，chips 与右侧管理入口同处一行
+    bar.innerHTML = '<span class="aiq-faq-label">常用问题</span>' + loadAiChatFaqs().map(q => `
         <button type="button" class="aiq-faq-chip" onclick="askAiChat('${escapeJsString(q)}')" title="${escapeHtmlForElements(q)}">${escapeHtmlForElements(q)}</button>`).join('');
 }
 
@@ -6769,9 +6982,70 @@ function removeAiChatFaq(idx) {
     if (aiChatDrawerOpen) renderAiChat();
 }
 
-// ---- 检索范围（V1.2.25: 固定为仅本案材料，不可切换） ----
+// ---- v1.100: 选择知识库（浮层多选，仅内存态；不新增 localStorage 键） ----
+function renderAiChatKbList() {
+    const box = document.getElementById('aiqKbList');
+    if (!box) return;
+    let html = '', lastGroup = '';
+    AIQ_KB_OPTIONS.forEach(function (kb) {
+        if (kb.group !== lastGroup) {
+            html += '<div class="aiq-kb-group">' + escapeHtmlForElements(kb.group) + '</div>';
+            lastGroup = kb.group;
+        }
+        const checked = aiChatSelectedKbIds.indexOf(kb.id) >= 0;
+        html += '<label class="aiq-kb-item"><input type="checkbox"' + (checked ? ' checked' : '')
+            + ' onchange="toggleAiChatKbChoice(\'' + kb.id + '\', this.checked)"><span>'
+            + escapeHtmlForElements(kb.name) + '</span></label>';
+    });
+    box.innerHTML = html;
+    renderAiChatKbBadge();
+}
+function renderAiChatKbBadge() {
+    const badge = document.getElementById('aiqKbCount');
+    if (!badge) return;
+    badge.textContent = aiChatSelectedKbIds.length;
+    badge.hidden = aiChatSelectedKbIds.length === 0;
+}
+function toggleAiChatKbPanel(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const panel = document.getElementById('aiqKbPanel');
+    if (!panel) return;
+    if (panel.classList.contains('open')) { closeAiChatKbPanel(); return; }
+    renderAiChatKbList();
+    panel.classList.add('open');
+}
+function closeAiChatKbPanel(done) {
+    const panel = document.getElementById('aiqKbPanel');
+    if (!panel) return;
+    panel.classList.remove('open');
+    if (done === true) {
+        const n = aiChatSelectedKbIds.length;
+        showNotification(n ? '已选择 ' + n + ' 个知识库，本案材料仍默认参与检索' : '已清空知识库选择，本案材料默认参与检索', 'success');
+    }
+}
+function toggleAiChatKbChoice(id, checked) {
+    const i = aiChatSelectedKbIds.indexOf(id);
+    if (checked && i < 0) aiChatSelectedKbIds.push(id);
+    if (!checked && i >= 0) aiChatSelectedKbIds.splice(i, 1);
+    renderAiChatKbBadge();
+    if (aiChatDrawerOpen) renderAiChat(); // 同步空态范围提示 / 已有回答的来源展示
+}
+function getAiChatSelectedKbNames() {
+    return AIQ_KB_OPTIONS.filter(function (kb) { return aiChatSelectedKbIds.indexOf(kb.id) >= 0; })
+        .map(function (kb) { return kb.name; });
+}
+document.addEventListener('click', function (e) {
+    const panel = document.getElementById('aiqKbPanel');
+    if (!panel || !panel.classList.contains('open')) return;
+    if (!e.target.closest) return;
+    if (e.target.closest('#aiqKbPanel') || e.target.closest('#aiqKbBtn')) return;
+    closeAiChatKbPanel();
+});
+
+// ---- 检索范围（本案材料恒定；v1.100 起叠加已选知识库展示） ----
 function getAiChatScopeText() {
-    return '本案材料已参与检索';
+    const n = getAiChatSelectedKbNames().length;
+    return '本案材料已参与检索' + (n ? ' · 已选 ' + n + ' 个知识库' : '');
 }
 
 // ---- 本案材料 ----
@@ -6796,13 +7070,11 @@ function isAiChatParsing() {
 function renderAiChat() {
     const body = document.getElementById('aiqBody');
     if (!body) return;
-    const topbar = document.getElementById('aiqTopbar');
-    const scopeEl = document.getElementById('aiqTopbarScope');
+    // v1.98: 顶部范围条 DOM 已移除，直接从渲染逻辑中剔除（检索范围仍在空态提示中展示）
     const hasChat = aiChatMessages.length > 0;
-    if (topbar) topbar.style.display = hasChat ? 'flex' : 'none';
-    if (scopeEl) scopeEl.innerHTML = '<i class="fas fa-paperclip"></i> ' + escapeHtmlForElements(getAiChatScopeText());
     renderAiChatSessions();
     renderAiChatFaqBar();
+    renderAiChatKbBadge(); // v1.100: 知识库选择计数随视图刷新保持准确
 
     if (!hasChat) {
         body.innerHTML = buildAiChatEmptyHtml();
@@ -6861,21 +7133,28 @@ function buildAiChatMessageHtml(msg, idx) {
             <div class="aiq-tool-body">${escapeHtmlForElements(t.detail || '')}</div>
         </div>`;
     }).join('');
+    // v1.100: 已选知识库以独立图标的来源 chip 展示，与本案材料来源区分
     const sourcesHtml = (msg.sources && msg.sources.length)
-        ? `<div class="aiq-sources">${msg.sources.map(s => `<span class="aiq-source-chip"><i class="fas fa-file-alt"></i> ${escapeHtmlForElements(s)}</span>`).join('')}</div>`
+        ? `<div class="aiq-sources">${msg.sources.map(s => {
+            const isKb = String(s).indexOf('知识库·') === 0;
+            const label = isKb ? String(s).slice(4) : s;
+            return `<span class="aiq-source-chip"><i class="fas fa-${isKb ? 'book' : 'file-alt'}"></i> ${escapeHtmlForElements(label)}</span>`;
+        }).join('')}</div>`
         : '';
     const textHtml = msg.content
         ? `<div class="aiq-msg-bubble">${escapeHtmlForElements(msg.content)}</div>`
         : '<div class="aiq-msg-bubble" style="color:var(--text-muted);">正在整理回答…</div>';
     // V1.2.25: 回答完成后提供【存入本案要件】；V1.3.38 旁增【存入本案笔记】（原「存入本案文书」）——存为 source='ai_chat' 的历史文书版本
+    // v1.100: 五个操作统一为图标按钮、连续排列；后两个为原存入要件/笔记，hover 出说明，已存入则置灰绿勾
     const actionsHtml = msg.content
         ? `<div class="aiq-msg-actions">
-               <button type="button" class="aiq-save-btn"${msg.savedToElements ? ' disabled' : ''} onclick="saveAiChatToElements(${idx})" title="以本次提问为要件名称、本回答为要件答案，新建一个个案要件">
-                   <i class="fas ${msg.savedToElements ? 'fa-check' : 'fa-puzzle-piece'}"></i> ${msg.savedToElements ? '已存入本案要件' : '存入本案要件'}
-               </button>
-               <button type="button" class="aiq-save-btn"${msg.savedToDocument ? ' disabled' : ''} onclick="saveAiChatToDocument(${idx})" title="以本次提问为标题、本回答正文为内容存为本案笔记，并打开精修页继续编辑">
-                   <i class="fas ${msg.savedToDocument ? 'fa-check' : 'fa-file-alt'}"></i> ${msg.savedToDocument ? '已存入本案笔记' : '存入本案笔记'}
-               </button>
+               <span class="aiq-msg-quick-actions">
+                   <button type="button" class="aiq-icon-btn" data-tip="复制 Markdown" onclick="copyAiChatMarkdown(${idx})" title="复制 Markdown"><i class="fas fa-copy"></i></button>
+                   <button type="button" class="aiq-icon-btn" data-tip="仅复制文本" onclick="copyAiChatPlainText(${idx})" title="仅复制文本"><i class="fas fa-align-left"></i></button>
+                   <button type="button" class="aiq-icon-btn" data-tip="重新回答" onclick="regenerateAiChatAnswer(${idx})" title="重新回答"><i class="fas fa-redo"></i></button>
+                   <button type="button" class="aiq-icon-btn" data-tip="${msg.savedToElements ? '已存入本案要件' : '存入本案要件'}"${msg.savedToElements ? ' disabled' : ''} onclick="saveAiChatToElements(${idx})" title="${msg.savedToElements ? '已存入本案要件' : '以本次提问为要件名称、本回答为要件答案，新建一个个案要件'}"><i class="fas ${msg.savedToElements ? 'fa-check' : 'fa-puzzle-piece'}"></i></button>
+                   <button type="button" class="aiq-icon-btn" data-tip="${msg.savedToDocument ? '已存入本案笔记' : '存入本案笔记'}"${msg.savedToDocument ? ' disabled' : ''} onclick="saveAiChatToDocument(${idx})" title="${msg.savedToDocument ? '已存入本案笔记' : '以本次提问为标题、本回答正文为内容存为本案笔记，并打开精修页继续编辑'}"><i class="fas ${msg.savedToDocument ? 'fa-check' : 'fa-sticky-note'}"></i></button>
+               </span>
            </div>`
         : '';
     return `
@@ -6885,6 +7164,87 @@ function buildAiChatMessageHtml(msg, idx) {
             ${sourcesHtml}
             ${actionsHtml}
         </div>`;
+}
+
+// ---- v1.99: 回答操作（复制 Markdown / 仅复制文本 / 重新回答） ----
+function copyAiChatToClipboard(text, okMessage) {
+    const fallback = function () {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            showNotification(ok ? okMessage : '复制失败，请手动选择文本', ok ? 'success' : 'error');
+        } catch (e) {
+            showNotification('复制失败，请手动选择文本', 'error');
+        }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+            showNotification(okMessage, 'success');
+        }).catch(fallback);
+    } else {
+        fallback();
+    }
+}
+
+function stripAiChatMarkdown(text) {
+    let s = String(text || '');
+    s = s.replace(/```[^\n]*\n?/g, '').replace(/```\s*$/g, '');
+    s = s.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+    s = s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+    s = s.replace(/^\s{0,3}#{1,6}\s+/gm, '');
+    s = s.replace(/^\s{0,3}>\s?/gm, '');
+    s = s.replace(/(\*\*|__)([\s\S]*?)\1/g, '$2');
+    s = s.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1$2');
+    s = s.replace(/`([^`]+)`/g, '$1');
+    s = s.replace(/\n{3,}/g, '\n\n');
+    return s.trim();
+}
+
+function copyAiChatMarkdown(idx) {
+    const msg = aiChatMessages[idx];
+    if (!msg || msg.role !== 'ai' || !msg.content) return;
+    copyAiChatToClipboard(msg.content, '已复制 Markdown');
+}
+
+function copyAiChatPlainText(idx) {
+    const msg = aiChatMessages[idx];
+    if (!msg || msg.role !== 'ai' || !msg.content) return;
+    copyAiChatToClipboard(stripAiChatMarkdown(msg.content), '已复制纯文本');
+}
+
+function regenerateAiChatAnswer(idx) {
+    const msg = aiChatMessages[idx];
+    if (!msg || msg.role !== 'ai') return;
+    if (aiChatGenerating) {
+        showNotification('AI 正在回答，请稍候', 'warning');
+        return;
+    }
+    let question = '';
+    for (let i = idx - 1; i >= 0; i--) {
+        if (aiChatMessages[i].role === 'user') { question = aiChatMessages[i].content; break; }
+    }
+    if (!question) {
+        showNotification('未找到原问题，无法重新回答', 'warning');
+        return;
+    }
+    const tpl = matchAiChatTemplate(question);
+    msg.content = '';
+    msg.toolNodes = [{ name: tpl.toolName, detail: tpl.toolDetail, state: 'running' }];
+    msg.sources = [];
+    // 回答已变，清除防重以便重新沉淀；此前已存入的要件/笔记不自动同步更新
+    msg.savedToElements = false;
+    msg.savedToDocument = false;
+    aiChatGenerating = true;
+    persistAiChatSessions();
+    renderAiChat();
+    showNotification('已重新提交原问题，正在生成回答', 'info');
+    runAiChatAnswerFlow(msg, tpl);
 }
 
 // ---- 输入区 ----
@@ -6901,6 +7261,17 @@ function onAiChatInputInput() {
         ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
     }
     updateAiChatSendBtn();
+}
+// v1.99: 输入框「+」——在光标处插入 @，提示用户引用材料/知识库
+function insertAiChatMention() {
+    const ta = document.getElementById('aiqInput');
+    if (!ta) return;
+    const start = (typeof ta.selectionStart === 'number') ? ta.selectionStart : ta.value.length;
+    const end = (typeof ta.selectionEnd === 'number') ? ta.selectionEnd : start;
+    ta.value = ta.value.slice(0, start) + '@' + ta.value.slice(end);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = start + 1;
+    onAiChatInputInput();
 }
 function updateAiChatSendBtn() {
     const ta = document.getElementById('aiqInput');
@@ -6941,10 +7312,11 @@ function saveAiChatToElements(idx) {
     msg.savedToElements = true;
     persistAiChatSessions(); // v1.87: 防重标记随会话持久化
     renderAiChat();
-    showNotification('已存入本案要件，可在「本案要件」抽屉查看', 'success');
+    showNotification('已存入本案要件，可在顶部【案件资料 → 要件清单】查看', 'success');
 }
 
 // V1.3.38: 将某条 AI 回答存为本案历史文书版本（标题=提问、正文=回答），跳过「文书生成数」埋点
+// v1.101: 点击存笔记先弹去向确认；确认后才落库，取消不落库、不跳页
 function saveAiChatToDocument(idx) {
     if (typeof caseItem === 'undefined' || !caseItem) return;
     const msg = aiChatMessages[idx];
@@ -6953,6 +7325,23 @@ function saveAiChatToDocument(idx) {
         showNotification('该回答已存入本案笔记', 'warning');
         return;
     }
+    aiChatPendingSaveIdx = idx;
+    document.getElementById('aiqSaveNoteOverlay').classList.add('show');
+    document.getElementById('aiqSaveNoteModal').classList.add('show');
+}
+function closeAiChatSaveNoteModal() {
+    const overlay = document.getElementById('aiqSaveNoteOverlay');
+    const modal = document.getElementById('aiqSaveNoteModal');
+    if (overlay) overlay.classList.remove('show');
+    if (modal) modal.classList.remove('show');
+    aiChatPendingSaveIdx = null;
+}
+function confirmAiChatSaveNote(shouldPolish) {
+    const idx = aiChatPendingSaveIdx;
+    if (idx === null) return;
+    closeAiChatSaveNoteModal();
+    const msg = aiChatMessages[idx];
+    if (!msg || msg.role !== 'ai' || !msg.content || msg.savedToDocument) return;
     // 回溯本条回答对应的提问（作为文书标题）
     let question = '';
     for (let i = idx - 1; i >= 0; i--) {
@@ -6981,11 +7370,15 @@ function saveAiChatToDocument(idx) {
     updateHistoryDocsBtnState();
     persistAiChatSessions(); // v1.87: 防重标记随会话持久化
     renderAiChat();
-    showNotification('已存入本案笔记，正在打开精修页…', 'success');
+    if (!shouldPolish) {
+        showNotification('已存入本案笔记，可在材料树「AI问答笔记」查看', 'success');
+        return;
+    }
+    showNotification('已存入本案笔记，可在材料树「AI问答笔记」查看，正在打开精修页…', 'success');
     // v1.85: 打开现有文书精修页（左编辑器 + 右对话），精修保存覆盖该版本、不新增版本
     const polishUrl = `document-polish.html?caseId=${encodeURIComponent(caseItem.id)}&versionId=${encodeURIComponent(version.versionId)}`;
     const win = window.open(polishUrl, '_blank');
-    if (!win) showNotification('已存入本案笔记；浏览器拦截了精修页，可在「历史文书」面板打开该版本精修', 'error');
+    if (!win) showNotification('已存入本案笔记（材料树「AI问答笔记」）；精修页被浏览器拦截，可在「案件文书」面板打开该版本精修', 'error');
 }
 
 // V1.2.25: 要件答案以「要件名」为索引（caseElementsAnswers[name]），重名会覆盖已有答案，
@@ -7046,11 +7439,15 @@ function askAiChat(question) {
     aiChatMessages.push(aiMsg);
     aiChatGenerating = true;
     renderAiChat();
+    runAiChatAnswerFlow(aiMsg, tpl);
+}
 
-    // mock：700ms 检索完成 → 再 700ms 输出回答
+// v1.99: 首答与「重新回答」共用的 mock 生成流程（700ms 检索 → 700ms 输出）
+function runAiChatAnswerFlow(aiMsg, tpl) {
     aiChatTimer = setTimeout(() => {
         aiMsg.toolNodes[0].state = 'done';
-        aiMsg.toolNodes[0].summary = '已检索 ' + Math.max(1, getAiChatParsedMaterialNames().length) + ' 份材料';
+        const kbCount = getAiChatSelectedKbNames().length;
+        aiMsg.toolNodes[0].summary = '已检索 ' + Math.max(1, getAiChatParsedMaterialNames().length) + ' 份材料' + (kbCount ? ' · ' + kbCount + ' 个知识库' : '');
         aiMsg.sources = pickAiChatSources();
         renderAiChat();
         aiChatTimer = setTimeout(() => {
@@ -7073,8 +7470,9 @@ function matchAiChatTemplate(question) {
 }
 
 function pickAiChatSources() {
-    const names = getAiChatParsedMaterialNames();
-    return names.slice(0, 3);
+    const names = getAiChatParsedMaterialNames().slice(0, 3);
+    // v1.100: 已选知识库并入来源展示（前缀用于图标区分，不落库、不改数据结构）
+    return names.concat(getAiChatSelectedKbNames().map(function (n) { return '知识库·' + n; }));
 }
 
 function clearAiChat() {

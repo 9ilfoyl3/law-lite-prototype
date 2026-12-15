@@ -672,6 +672,33 @@
             font-size: 13px;
             flex-shrink: 0;
         }
+        /* v2.35 / v1.106: 分步内容草稿条 */
+        .step-draft-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 12px;
+            margin-bottom: 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        .step-draft-stamp { color: var(--text-muted); }
+        .step-draft-clear-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border: 1px solid #fca5a5;
+            background: transparent;
+            color: #dc2626;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .step-draft-clear-btn:hover { background: #fef2f2; }
 
         /* v1.53: 顶部水平 Stepper（取代手风琴堆叠，单步视图） */
         .step-stepper {
@@ -965,7 +992,7 @@
         }
         .aiq-view-back:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
         .aiq-view-footer {
-            display: flex; align-items: center; gap: 12px;
+            display: flex; align-items: center; justify-content: center; gap: 12px;
             border-top: 1px solid var(--border-color); padding: 8px 20px; flex-shrink: 0;
             font-size: 11px; color: var(--text-muted);
         }
@@ -1019,18 +1046,24 @@
         }
         .aiq-session-item-time { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
         .aiq-session-empty { font-size: 12px; color: var(--text-muted); padding: 12px 4px; text-align: center; }
-        /* v1.87: 常用问题 chips + 管理弹窗 */
+        /* v1.99: 常用问题 chips + 管理入口合并为一行（左 chips、右管理） */
+        .aiq-faq-row {
+            display: flex; align-items: center; gap: 8px;
+            padding: 0 20px 8px; min-width: 0;
+        }
         .aiq-faq-manage-btn {
-            margin-left: auto; border: none; background: transparent;
+            flex-shrink: 0; margin-left: auto; border: none; background: transparent;
             color: var(--text-muted); font-size: 12px; cursor: pointer;
             display: inline-flex; align-items: center; gap: 4px; font-family: inherit;
         }
         .aiq-faq-manage-btn:hover { color: var(--accent-primary); }
         .aiq-faq-bar {
-            display: flex; gap: 6px; overflow-x: auto; flex-shrink: 0;
-            padding: 0 20px 8px; scrollbar-width: thin;
+            display: flex; align-items: center; gap: 6px; overflow-x: auto;
+            flex: 1; min-width: 0; scrollbar-width: thin;
         }
-        .aiq-faq-bar:empty { display: none; }
+        .aiq-faq-label {
+            flex-shrink: 0; font-size: 12px; color: var(--text-muted); white-space: nowrap;
+        }
         .aiq-faq-chip {
             white-space: nowrap; padding: 4px 10px; border-radius: 14px;
             border: 1px solid var(--border-color); background: var(--bg-secondary);
@@ -1041,6 +1074,15 @@
         /* v1.88: 本弹窗从 AI问答抽屉（z-index 401）内触发，必须高于抽屉，否则只露左侧一条 */
         #aiqFaqOverlay { z-index: 501; }
         #aiqFaqModal { z-index: 502; }
+        /* v1.101: 存笔记去向确认弹框（高于问答工作区与常用问题弹窗） */
+        #aiqSaveNoteOverlay { z-index: 511; }
+        #aiqSaveNoteModal { z-index: 512; width: 420px; }
+        .aiq-save-note-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.7; padding: 2px 0 8px; }
+        /* v1.102: 零勾选法条默认勾选确认框（从法条抽屉 z-index 401 内触发，须高于抽屉） */
+        #caseLawsDefaultOverlay { z-index: 521; }
+        #caseLawsDefaultModal { z-index: 522; width: 440px; }
+        .laws-default-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.8; padding: 2px 0 8px; }
+        .laws-default-desc strong { color: var(--accent-primary); }
         .aiq-faq-add { display: flex; gap: 8px; margin-bottom: 12px; }
         .aiq-faq-add input {
             flex: 1; padding: 8px 10px; border: 1px solid var(--border-color);
@@ -1053,40 +1095,7 @@
         }
         .aiq-faq-manage-item button { border: none; background: transparent; color: var(--text-muted); cursor: pointer; }
         .aiq-faq-manage-item button:hover { color: #dc2626; }
-        /* 顶部范围条 */
-        .aiq-topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 10px 20px;
-            border-bottom: 1px solid var(--border-color);
-            background: var(--bg-primary);
-            flex-shrink: 0;
-        }
-        .aiq-topbar-scope {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-        .aiq-clear-btn {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 10px;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            background: var(--bg-secondary);
-            color: var(--text-secondary);
-            font-size: 12px;
-            cursor: pointer;
-            font-family: inherit;
-            transition: all 0.15s;
-            flex-shrink: 0;
-        }
-        .aiq-clear-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+        /* v1.98: 顶部范围条（.aiq-topbar / .aiq-topbar-scope / .aiq-clear-btn）已移除 */
         /* 对话区 */
         .aiq-body {
             flex: 1;
@@ -1254,76 +1263,36 @@
             border-top: 1px solid var(--border-color);
             background: var(--bg-primary);
         }
-        .aiq-input-toolbar {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-        .aiq-scope-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 11px;
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            background: var(--bg-secondary);
-            color: var(--text-secondary);
-            font-size: 12px;
-            cursor: pointer;
-            font-family: inherit;
-            transition: all 0.15s;
-        }
-        .aiq-scope-chip:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
-        .aiq-scope-chip.active {
-            background: var(--accent-light);
-            border-color: var(--accent-primary);
-            color: var(--accent-primary);
-            font-weight: 500;
-        }
-        /* V1.2.25: 检索范围只读标识（替代原「通用知识库」可选 chip） */
-        .aiq-scope-static {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 11px;
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            background: var(--bg-secondary);
-            color: var(--text-secondary);
-            font-size: 12px;
-        }
-        /* V1.2.25: AI 回答下方操作行（【存入本案要件】） */
+        /* V1.2.25: AI 回答下方操作行；v1.99 左侧新增三个图标按钮 */
         .aiq-msg-actions {
             display: flex;
+            align-items: center;
             gap: 8px;
             margin-top: 10px;
         }
-        .aiq-save-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 5px 12px;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            background: var(--bg-primary);
-            color: var(--text-secondary);
-            font-size: 12px;
-            cursor: pointer;
-            font-family: inherit;
-            transition: all 0.15s;
+        .aiq-msg-quick-actions {
+            display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
+            padding: 2px; border: 1px solid var(--border-color); border-radius: 8px;
+            background: var(--bg-secondary);
         }
-        .aiq-save-btn:hover:not(:disabled) {
-            border-color: var(--accent-primary);
-            color: var(--accent-primary);
+        .aiq-icon-btn {
+            position: relative;
+            width: 26px; height: 26px; padding: 0;
+            border: none; border-radius: 6px; background: transparent;
+            color: var(--text-muted); font-size: 12px; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
         }
-        .aiq-save-btn:disabled {
-            background: #f3f4f6;
-            color: #9ca3af;
-            border-color: #e5e7eb;
-            cursor: not-allowed;
+        .aiq-icon-btn:hover { background: var(--bg-primary); color: var(--accent-primary); }
+        .aiq-icon-btn::after {
+            content: attr(data-tip); display: none;
+            position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+            padding: 4px 8px; border-radius: 5px; background: #374151; color: #fff;
+            font-size: 11px; white-space: nowrap; z-index: 5;
         }
-        .aiq-save-btn:disabled i { color: #16a34a; }
+        .aiq-icon-btn:hover::after { display: block; }
+        /* v1.100: 存入要件/笔记并入图标组；已存入态置灰显示绿勾 */
+        .aiq-icon-btn:disabled { cursor: default; color: #16a34a; background: transparent; }
+        .aiq-icon-btn:disabled:hover { background: transparent; color: #16a34a; }
         .aiq-input-box {
             display: flex;
             align-items: flex-end;
@@ -1335,6 +1304,51 @@
             transition: border-color 0.15s;
         }
         .aiq-input-box:focus-within { border-color: var(--accent-primary); }
+        /* v1.99: 输入框内左下角两个轻量入口（插入 @ / 常用问题） */
+        .aiq-input-mini-btn {
+            position: relative;
+            flex-shrink: 0; width: 24px; height: 34px; margin-bottom: 5px;
+            border: none; border-radius: 6px; background: transparent;
+            color: var(--text-muted); font-size: 14px; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .aiq-input-mini-btn:hover { background: var(--bg-primary); color: var(--accent-primary); }
+        /* v1.100: 输入框内【选择知识库】浮层（多选、仅内存态，不写 localStorage） */
+        .aiq-input-area { position: relative; }
+        .aiq-kb-panel {
+            display: none; position: absolute; left: 20px; bottom: calc(100% - 4px);
+            width: 320px; max-height: 360px; overflow-y: auto; z-index: 30;
+            padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 10px;
+            background: var(--bg-primary); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+        }
+        .aiq-kb-panel.open { display: block; }
+        .aiq-kb-head {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 13px; font-weight: 600; color: var(--text-primary);
+        }
+        .aiq-kb-head button {
+            border: none; background: transparent; color: var(--text-muted);
+            cursor: pointer; font-size: 14px; padding: 2px 4px;
+        }
+        .aiq-kb-hint { font-size: 11px; color: var(--text-muted); margin: 6px 0 10px; line-height: 1.5; }
+        .aiq-kb-group { font-size: 11px; color: var(--text-muted); margin: 8px 0 4px; }
+        .aiq-kb-item {
+            display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+            border-radius: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer;
+        }
+        .aiq-kb-item:hover { background: var(--bg-secondary); }
+        .aiq-kb-item input { accent-color: var(--accent-primary); cursor: pointer; }
+        .aiq-kb-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
+        .aiq-kb-footer button {
+            padding: 5px 14px; border: none; border-radius: 6px;
+            background: var(--accent-primary); color: #fff; font-size: 12px;
+            cursor: pointer; font-family: inherit;
+        }
+        .aiq-kb-count {
+            position: absolute; top: -4px; right: -6px; min-width: 15px; height: 15px;
+            border-radius: 8px; background: var(--accent-primary); color: #fff;
+            font-size: 10px; line-height: 15px; text-align: center; font-style: normal;
+        }
         .aiq-input {
             flex: 1;
             border: none;
@@ -4467,6 +4481,11 @@
                                     <i class="fas fa-lightbulb" data-page-node-id="AfH7mRwXQX3M7AmrCdVRwg"></i>
                                     <span data-page-node-id="T2kmgGeUFXUQdVmt0ToKxl">请在各步骤中手动勾选与步骤主题相关的材料，系统将基于所选材料逐步生成。</span>
                                 </div>
+                                <!-- v2.35 / v1.106: 草稿条——有内容时显示「已自动保存」时间戳 +【清空分步内容】按钮 -->
+                                <div class="step-draft-bar" id="stepDraftBar" style="display:none;">
+                                    <span class="step-draft-stamp" id="stepDraftStamp"></span>
+                                    <button type="button" class="step-draft-clear-btn" onclick="clearStepDraft()"><i class="fas fa-trash-alt"></i> 清空分步内容</button>
+                                </div>
                                 <!-- v1.53: 顶部水平 Stepper（取代手风琴堆叠） -->
                                 <div class="step-stepper" id="stepStepper" data-page-node-id="DUB1PemOpt862CgiAimpfu"></div>
                                 <!-- v1.53: 仅渲染当前选中步骤（单步视图） -->
@@ -4498,24 +4517,29 @@
                         </div>
                         <div class="aiq-shell">
                             <div class="aiq-wrap">
-                                <div class="aiq-topbar" id="aiqTopbar" style="display:none;">
-                                    <span class="aiq-topbar-scope" id="aiqTopbarScope"></span>
-                                    <button type="button" class="aiq-clear-btn" id="aiqClearBtn" onclick="clearAiChat()" title="清空当前对话">
-                                        <i class="fas fa-trash-alt"></i> 清空对话
-                                    </button>
-                                </div>
+                                <!-- v1.98: 顶部范围条（本案材料已参与检索 + 清空对话）已移除，信息在空态与输入区重复呈现 -->
                                 <div class="aiq-body" id="aiqBody"></div>
                                 <div class="aiq-input-area">
-                                    <div class="aiq-input-toolbar">
-                                        <span class="aiq-scope-static"><i class="fas fa-folder-open"></i> 检索范围：本案材料</span>
+                                    <!-- v1.100: 输入框内【选择知识库】浮层，多选仅内存态 -->
+                                    <div class="aiq-kb-panel" id="aiqKbPanel" onclick="event.stopPropagation()">
+                                        <div class="aiq-kb-head"><span>选择知识库</span><button type="button" onclick="closeAiChatKbPanel()" title="关闭"><i class="fas fa-times"></i></button></div>
+                                        <div class="aiq-kb-hint">本案材料默认参与检索；知识库可多选。</div>
+                                        <div id="aiqKbList"></div>
+                                        <div class="aiq-kb-footer"><button type="button" onclick="closeAiChatKbPanel(true)">完成</button></div>
+                                    </div>
+                                    <!-- v1.99: 两行合并为一行——左「常用问题」chips，右「管理常用问题」；检索范围不再在输入区展示 -->
+                                    <div class="aiq-faq-row">
+                                        <div class="aiq-faq-bar" id="aiqFaqBar"></div>
                                         <button type="button" class="aiq-faq-manage-btn" onclick="openAiChatFaqModal()" title="管理常用问题">
                                             <i class="fas fa-sliders-h"></i> 管理常用问题
                                         </button>
                                     </div>
-                                    <div class="aiq-faq-bar" id="aiqFaqBar"></div>
                                     <div class="aiq-input-box">
+                                        <button type="button" class="aiq-input-mini-btn" onclick="insertAiChatMention()" title="插入 @ 引用材料"><i class="fas fa-plus"></i></button>
+                                        <!-- v1.100: 原第二个图标误为「常用问题」（上方已有管理入口），改为【选择知识库】 -->
+                                        <button type="button" class="aiq-input-mini-btn" id="aiqKbBtn" onclick="toggleAiChatKbPanel(event)" title="选择知识库"><i class="fas fa-book"></i><span class="aiq-kb-count" id="aiqKbCount" hidden>0</span></button>
                                         <textarea class="aiq-input" id="aiqInput" rows="1" maxlength="500"
-                                            placeholder="输入你的问题，Enter 发送 / Shift+Enter 换行"
+                                            placeholder="描述你要办的事，输入 @ 引用材料或知识库"
                                             onkeydown="onAiChatInputKeydown(event)"
                                             oninput="onAiChatInputInput()"></textarea>
                                         <button type="button" class="aiq-send-btn" id="aiqSendBtn" onclick="sendAiChatMessage()" disabled title="发送">
@@ -4523,7 +4547,7 @@
                                         </button>
                                     </div>
                                     <div class="aiq-view-footer">
-                                        <span id="aiqSavedHint">存入结果已沉淀到本案；笔记在材料树「AI问答笔记」，要件在顶部「案件资料」中查看。点击头部【返回文书生成】继续生成。</span>
+                                        <span id="aiqSavedHint">内容由 AI 生成，请仔细甄别</span>
                                     </div>
                                 </div>
                             </div>
@@ -4782,6 +4806,38 @@
         </div>
     </div>
 
+    <!-- v1.101: 存入本案笔记去向确认（仅保存 / 保存并进入精修） -->
+    <div class="modal-overlay" id="aiqSaveNoteOverlay" onclick="closeAiChatSaveNoteModal()"></div>
+    <div class="modal-dialog aiq-save-note-dialog" id="aiqSaveNoteModal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="fas fa-sticky-note"></i> 存入本案笔记</h3>
+            <button type="button" class="modal-close" onclick="closeAiChatSaveNoteModal()" title="关闭"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="aiq-save-note-desc">本次回答将保存为本案笔记，可在材料树「AI问答笔记」查看。请选择保存后的去向：</div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="modal-btn-secondary" onclick="confirmAiChatSaveNote(true)">保存并进入精修</button>
+            <button type="button" class="modal-btn-primary" onclick="confirmAiChatSaveNote(false)">仅保存</button>
+        </div>
+    </div>
+
+    <!-- v1.102: 零勾选法条时的默认勾选确认（确认后取 AI 推荐前三条并继续生成） -->
+    <div class="modal-overlay" id="caseLawsDefaultOverlay" onclick="closeLawsDefaultModal()"></div>
+    <div class="modal-dialog" id="caseLawsDefaultModal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="fas fa-gavel"></i> 未勾选适用法条</h3>
+            <button type="button" class="modal-close" onclick="closeLawsDefaultModal()" title="关闭"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="laws-default-desc" id="caseLawsDefaultDesc"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="modal-btn-secondary" onclick="closeLawsDefaultModal()">取消</button>
+            <button type="button" class="modal-btn-primary" id="caseLawsDefaultConfirmBtn" onclick="confirmLawsDefaultGenerate()">确认并生成</button>
+        </div>
+    </div>
+
     <!-- ===== V1.2.5: 法条库检索弹窗（手动添加） ===== -->
     <div class="modal-overlay" id="lawLibraryOverlay" onclick="closeLawLibraryModal()"></div>
     <div class="modal-dialog law-library-modal" id="lawLibraryModal" onclick="event.stopPropagation()">
@@ -4850,7 +4906,7 @@
     <script src="../js/law-library.js?v=1"></script>
     <!-- V1.2.10: 案件信息编辑弹框公共组件（详情页内弹出，不跳列表页） -->
     <script src="../js/case-edit-dialog.js?v=1"></script>
-    <script src="../js/case-files.js?v=175"></script>
+    <script src="../js/case-files.js?v=184"></script>
     <script>
         // 退出登录（入口位于左侧导航栏底部头像菜单）
         function logout() {
