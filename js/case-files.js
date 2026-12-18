@@ -1274,7 +1274,11 @@ function setLayoutState(state) {
         header.classList.remove('generated');
         if (state === 'generated') header.classList.add('generated');
     }
-    if (state !== 'generated') closeCaseDataDropdown();
+    if (state !== 'generated') {
+        closeCaseDataDropdown();
+        closePolishPanel(); // v1.107: 回配置态收起精修面板，编辑器内容不销毁
+    }
+    refreshAiAssistantButton(); // v1.107: 单一入口随布局态刷新可用性与标题
 }
 
 // ===== v1.91: 案件资料下拉（对齐实际系统截图） =====
@@ -1340,6 +1344,173 @@ function openAiChatPage() {
     if (typeof caseItem === 'undefined' || !caseItem) return;
     closeCaseDataDropdown();
     openAiChatDrawer();
+}
+
+// ===== v1.107: 单一入口「AI 助手」——按是否已有生成文书分流到问答 / 同页右侧精修面板 =====
+let polishChatInited = false;
+let polishSuggestions = {};
+let isNotePolishMode = false; // v1.108: true=正在精修存下来的 AI 笔记（保存覆盖笔记版本），false=精修生成文书
+
+function isDocGeneratingNow() {
+    return !!isGenerating || !!streamingTimer || !!document.querySelector('.streaming-output-area');
+}
+
+function refreshAiAssistantButton() {
+    const btn = document.getElementById('aiqTopEntryBtn');
+    if (!btn) return;
+    const generated = !!document.querySelector('.detail-body.generated');
+    btn.disabled = isDocGeneratingNow();
+    btn.title = btn.disabled ? '文书生成中，请稍候'
+        : (generated ? '对照本案材料打磨当前文书' : '基于本案材料提问、梳理争点');
+    btn.classList.toggle('active', !btn.disabled && (!!document.querySelector('.detail-body.aiq-mode') || !!document.querySelector('.detail-body.polish-open')));
+}
+
+function openAiAssistant() {
+    if (typeof caseItem === 'undefined' || !caseItem) return;
+    if (isDocGeneratingNow()) {
+        showNotification('文书生成中，请稍候', 'warning');
+        return;
+    }
+    closeCaseDataDropdown();
+    const generated = !!document.querySelector('.detail-body.generated');
+    if (generated && resultContent) {
+        closeAiChatDrawer();
+        isNotePolishMode = false; // v1.108: 从顶部 AI 助手进的是生成文书精修，非笔记
+        openPolishPanel();
+    } else {
+        closePolishPanel();
+        openAiChatPage();
+    }
+    refreshAiAssistantButton();
+}
+
+function openPolishPanel() {
+    const body = document.getElementById('detailBody');
+    const panel = document.getElementById('polishPanel');
+    if (!body || !panel) return;
+    body.classList.add('polish-open');
+    const nameEl = document.getElementById('resultDocInfoTitle');
+    const name = (nameEl && nameEl.textContent) || resultDocTitle || '当前文书';
+    const sub = document.getElementById('polishDocName');
+    if (sub) sub.textContent = name;
+    // v1.108: 精修笔记时底部提示改为覆盖口径，与生成文书精修区分
+    const foot = document.getElementById('polishPanelFoot');
+    if (foot) foot.textContent = isNotePolishMode
+        ? '接受的修改会写入笔记，点击顶部「保存」覆盖该笔记'
+        : '接受的修改会写入编辑器，点击顶部「保存」才落库';
+    if (!polishChatInited) {
+        polishChatInited = true;
+        polishSuggestions = {};
+    }
+    refreshAiAssistantButton();
+    setTimeout(function () {
+        const input = document.getElementById('polishChatInput');
+        if (input) input.focus();
+    }, 100);
+}
+
+// v1.108（甲方案）: 存笔记选「保存并进入精修」——把笔记正文载入详情页编辑器，
+// 关闭问答视图、切到生成完成态、打开同页右侧面板；保存目标指向该笔记版本（覆盖分支）
+function openNotePolishWorkspace(content, title, version) {
+    // 关闭问答视图（移除 aiq-mode），保留会话数据
+    closeAiChatDrawer();
+    // 复用 showResult 载入正文到 resultDocEditor 并切到 generated 布局，静默避免「文书生成完成」toast
+    showResult(content || '', title || 'AI问答笔记', { silent: true });
+    // 关键：把保存目标指向刚存的笔记版本，使顶部【保存】走 saveResult() 覆盖分支（只改 content，不改 source）
+    if (version && version.versionId) lastSavedVersionId = version.versionId;
+    // 文书信息条显示笔记标题；版本号取该笔记在版本序列中的实际序号（showResult 已设为总数+1）
+    if (typeof getAllDocumentVersions === 'function' && caseItem && version && version.versionId) {
+        const versions = getAllDocumentVersions(caseItem.id);
+        const idx = versions.findIndex(v => v.versionId === version.versionId);
+        if (idx >= 0) resultDocVersionNo = idx + 1;
+    }
+    updateResultDocInfo();
+    // 打开同页右侧精修面板（笔记精修口径）
+    isNotePolishMode = true;
+    openPolishPanel();
+}
+
+function closePolishPanel() {
+    const body = document.getElementById('detailBody');
+    if (body) body.classList.remove('polish-open');
+    refreshAiAssistantButton();
+}
+
+function fillPolishSample() {
+    const input = document.getElementById('polishChatInput');
+    if (!input) return;
+    input.value = '把第一段当事人姓名改一下，并补充事实说理';
+    input.focus();
+}
+
+function handlePolishChatKeydown(event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendPolishChat();
+        return;
+    }
+    const input = event.target;
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+}
+
+function appendPolishMsg(role, html) {
+    const box = document.getElementById('polishChatMessages');
+    if (!box) return;
+    const empty = document.getElementById('polishEmpty');
+    if (empty) empty.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'polish-msg ' + role;
+    wrap.innerHTML = '<div class="polish-msg-avatar"><i class="fas ' +
+        (role === 'user' ? 'fa-user' : 'fa-robot') + '"></i></div><div class="polish-msg-bubble">' + html + '</div>';
+    box.appendChild(wrap);
+    box.scrollTop = box.scrollHeight;
+}
+
+function sendPolishChat() {
+    const input = document.getElementById('polishChatInput');
+    const sendBtn = document.getElementById('polishSendBtn');
+    if (!input || !sendBtn) return;
+    const text = (input.value || '').trim();
+    if (!text || isDocGeneratingNow()) return;
+    appendPolishMsg('user', escapeHtmlForElements(text));
+    input.value = '';
+    input.style.height = 'auto';
+    sendBtn.disabled = true;
+    setTimeout(function () {
+        const sid = 'ps-' + Date.now();
+        const tips = [
+            { id: sid + '-1', title: '表述建议', text: '将「' + escapeHtmlForElements(text.slice(0, 18)) + '」相关内容表述为规范裁判文书语气，并补充事实对应。' },
+            { id: sid + '-2', title: '依据补充', text: '建议在说理部分补充与本案已确认法条的对应关系，增强论证完整性。' }
+        ];
+        tips.forEach(function (t) { polishSuggestions[t.id] = t; });
+        const cards = tips.map(function (t) {
+            return '<div class="polish-suggestion" data-sid="' + t.id + '">' +
+                '<div class="polish-suggestion-title">' + t.title + '</div>' +
+                '<div class="polish-suggestion-text">' + t.text + '</div>' +
+                '<button type="button" class="polish-suggestion-accept" onclick="acceptPolishSuggestion(\'' + t.id + '\')">接受</button>' +
+                '</div>';
+        }).join('');
+        appendPolishMsg('assistant', '已对照本案材料梳理出 ' + tips.length + ' 条修改建议，请逐条确认：' + cards);
+        if (sendBtn) sendBtn.disabled = false;
+    }, 650);
+}
+
+function acceptPolishSuggestion(sid) {
+    const tip = polishSuggestions[sid];
+    if (!tip) return;
+    const card = document.querySelector('.polish-suggestion[data-sid="' + sid + '"]');
+    const btn = card ? card.querySelector('.polish-suggestion-accept') : null;
+    if (btn && btn.disabled) return;
+    if (resultDocEditor) {
+        const html = resultDocEditor.getContent() + '<p>' + escapeHtmlForElements(tip.text) + '</p>';
+        resultDocEditor.setContent(html);
+        resultContent = resultDocEditor.getContent();
+    } else {
+        resultContent = (resultContent || '') + '<p>' + escapeHtmlForElements(tip.text) + '</p>';
+    }
+    if (btn) { btn.disabled = true; btn.textContent = '已接受'; }
+    showNotification('修改已写入编辑器，点击顶部「保存」落库', 'success');
 }
 
 // v1.96: 历史会话浮框开合（右对齐、默认关闭；不持久化，每次进问答视图回到关闭态）
@@ -4859,6 +5030,12 @@ function startStreamingContent(fullContent, title, contentEl, statsEl, fillEl) {
 
 // 设置右栏顶部操作按钮禁用/启用状态
 function setResultActionButtonsDisabled(disabled) {
+    // v1.107: 生成期间【AI 助手】与文书工具栏同步禁用，完成后恢复
+    const aiBtn = document.getElementById('aiqTopEntryBtn');
+    if (aiBtn) {
+        aiBtn.disabled = disabled;
+        aiBtn.title = disabled ? '文书生成中，请稍候' : '基于本案材料提问；生成文书后可打磨文书';
+    }
     const refineBtn = document.getElementById('resultRefineBtn');
     const reconfigBtn = document.getElementById('resultReconfigBtn');
     const saveBtn = document.getElementById('resultEditorSaveBtn');
@@ -4951,7 +5128,9 @@ function escapeHtmlForStreaming(text) {
     return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function showResult(html, title) {
+function showResult(html, title, opts) {
+    // v1.108: opts.silent 仅抑制「文书生成完成」toast，供存笔记进精修复用编辑器载入逻辑
+    opts = opts || {};
     resultContent = html;
     resultEditContent = html.replace(/<[^>]+>/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     // 清单第5项：新生成的文书回到「未排版」态，全量格式（案号/签章/落款）需用户手动触发
@@ -5009,7 +5188,7 @@ function showResult(html, title) {
 
     setLayoutState('generated');
     updateDocFormatBtnState();
-    showNotification('文书生成完成', 'success');
+    if (!opts.silent) showNotification('文书生成完成', 'success');
 }
 
 // ===== 清单第5项：文书排版（手动触发全量格式：案号 / 签章 / 落款） =====
@@ -5194,9 +5373,14 @@ function saveResult() {
         // 覆盖当前版本内容
         const ok = updateDocumentVersionContent(caseItem.id, lastSavedVersionId, resultContent);
         if (ok) {
-            showNotification('文书内容已更新', 'success');
+            showNotification(isNotePolishMode ? '笔记内容已更新' : '文书内容已更新', 'success');
             updateHistoryDocsBtnState();
             updateResultDocInfo();
+            // v1.108: 笔记覆盖后同步材料树里的笔记预览（source 仍为 ai_chat，位置不变）
+            if (isNotePolishMode && typeof refreshHistoryDocMaterials === 'function') {
+                refreshHistoryDocMaterials();
+                renderMaterialTree();
+            }
         } else {
             showNotification('保存失败，请重试', 'error');
         }
@@ -6800,6 +6984,8 @@ function toggleAiChatDrawer() {
 }
 
 function openAiChatDrawer() {
+    closePolishPanel(); // v1.107: 问答与精修面板互斥
+    refreshAiAssistantButton();
     // v1.87: 按案件加载历史会话（不再清空；切案件只切到该案件的会话列表）
     const cid = getAiChatCaseId();
     if (aiChatCaseId !== cid) {
@@ -6848,6 +7034,7 @@ function closeAiChatDrawer() {
     if (overlay) overlay.classList.remove('show');
     if (drawer) drawer.classList.remove('show');
     aiChatDrawerOpen = false;
+    refreshAiAssistantButton();
 }
 
 // ---- v1.87: 会话栏（新建 / 切换 / 渲染） ----
@@ -7374,11 +7561,9 @@ function confirmAiChatSaveNote(shouldPolish) {
         showNotification('已存入本案笔记，可在材料树「AI问答笔记」查看', 'success');
         return;
     }
-    showNotification('已存入本案笔记，可在材料树「AI问答笔记」查看，正在打开精修页…', 'success');
-    // v1.85: 打开现有文书精修页（左编辑器 + 右对话），精修保存覆盖该版本、不新增版本
-    const polishUrl = `document-polish.html?caseId=${encodeURIComponent(caseItem.id)}&versionId=${encodeURIComponent(version.versionId)}`;
-    const win = window.open(polishUrl, '_blank');
-    if (!win) showNotification('已存入本案笔记（材料树「AI问答笔记」）；精修页被浏览器拦截，可在「案件文书」面板打开该版本精修', 'error');
+    showNotification('已存入本案笔记，正在同页精修该笔记', 'success');
+    // v1.108（甲方案）: 不再跳独立精修页，改为同页右侧面板精修该笔记（覆盖写入，不新增版本）
+    openNotePolishWorkspace(msg.content, title, version);
 }
 
 // V1.2.25: 要件答案以「要件名」为索引（caseElementsAnswers[name]），重名会覆盖已有答案，

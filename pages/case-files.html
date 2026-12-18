@@ -903,8 +903,9 @@
         /* 顶部工具栏：仅生成完成态显示（由 setLayoutState 同步 .detail-header.generated） */
         .header-doc-actions { display: none; align-items: center; gap: 6px; }
         .detail-header.generated .header-doc-actions { display: flex; }
-        /* v1.97: 生成完成态隐藏前置问答入口，与 AI 精修等文书工具栏互斥；回配置态自动恢复 */
-        .detail-header.generated .aiq-top-entry { display: none; }
+        /* v1.107: 单一 AI 入口常驻——生成态不隐藏，激活时高亮（原 v1.97 互斥隐藏口径作废） */
+        .aiq-top-entry.active { background: var(--accent-primary); color: #fff; }
+        .aiq-top-entry:disabled { opacity: .5; cursor: not-allowed; }
         .header-doc-actions button {
             display: inline-flex; align-items: center; gap: 4px;
             padding: 6px 10px; border: 1px solid var(--border-color);
@@ -2303,6 +2304,91 @@
         /* 折叠态隐藏文书信息条与按钮组 */
         .result-col.collapsed .result-doc-info,
         .result-col.collapsed .result-header-right { display: none; }
+
+        /* ===== v1.107: 同页右侧「文书精修」面板（与「AI 助手」入口共用） ===== */
+        .polish-panel {
+            display: none; flex: 0 0 420px; width: 420px; min-width: 360px;
+            flex-direction: column; background: var(--bg-primary);
+            border-left: 1px solid var(--border-color); overflow: hidden;
+        }
+        .detail-body.polish-open .polish-panel { display: flex; }
+        .polish-panel-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 10px 14px; border-bottom: 1px solid var(--border-color); flex-shrink: 0;
+        }
+        .polish-panel-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .polish-panel-title > i { color: var(--accent-primary); font-size: 15px; }
+        .polish-panel-title div { display: flex; flex-direction: column; min-width: 0; }
+        .polish-panel-title strong { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+        .polish-panel-title small { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .polish-panel-close {
+            border: none; background: transparent; color: var(--text-muted);
+            cursor: pointer; font-size: 14px; padding: 4px 6px; border-radius: 4px;
+        }
+        .polish-panel-close:hover { background: var(--bg-secondary); color: var(--text-primary); }
+        .polish-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 14px; }
+        .polish-empty { text-align: center; padding: 42px 12px; color: var(--text-secondary); }
+        .polish-empty-icon {
+            width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--accent-light); color: var(--accent-primary); font-size: 17px;
+        }
+        .polish-empty-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .polish-empty-desc { font-size: 12px; line-height: 1.7; margin-top: 6px; }
+        .polish-empty-scope {
+            display: inline-flex; align-items: center; gap: 5px; margin-top: 10px;
+            padding: 3px 9px; border: 1px solid var(--border-color); border-radius: 12px;
+            font-size: 11px; color: var(--text-muted);
+        }
+        .polish-empty-try { margin-top: 26px; font-size: 11px; color: var(--text-muted); text-align: left; }
+        .polish-sample-chip {
+            display: block; width: 100%; margin-top: 7px; padding: 9px 10px; text-align: left;
+            border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary);
+            color: var(--text-secondary); font-size: 12px; font-family: inherit; cursor: pointer;
+        }
+        .polish-sample-chip:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+        .polish-msg { display: flex; gap: 8px; margin-bottom: 14px; }
+        .polish-msg.user { flex-direction: row-reverse; }
+        .polish-msg-avatar {
+            flex: 0 0 26px; height: 26px; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; background: var(--bg-secondary);
+            color: var(--text-secondary); font-size: 11px;
+        }
+        .polish-msg-bubble {
+            max-width: calc(100% - 34px); padding: 9px 11px; border-radius: 8px;
+            background: var(--bg-secondary); font-size: 12px; line-height: 1.7; color: var(--text-primary);
+        }
+        .polish-msg.user .polish-msg-bubble { background: var(--accent-light); color: var(--accent-primary); }
+        .polish-suggestion {
+            border: 1px solid var(--border-color); border-radius: 8px; padding: 9px 10px; margin-top: 8px;
+        }
+        .polish-suggestion-title { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+        .polish-suggestion-text { font-size: 12px; color: var(--text-secondary); line-height: 1.7; margin-top: 4px; }
+        .polish-suggestion-accept {
+            margin-top: 7px; padding: 4px 10px; border: 1px solid var(--accent-primary);
+            border-radius: 5px; background: var(--bg-primary); color: var(--accent-primary);
+            font-size: 11px; font-family: inherit; cursor: pointer;
+        }
+        .polish-suggestion-accept:hover:not(:disabled) { background: var(--accent-primary); color: #fff; }
+        .polish-suggestion-accept:disabled { opacity: .6; cursor: default; }
+        .polish-panel-input {
+            flex-shrink: 0; border-top: 1px solid var(--border-color); padding: 10px 12px 6px;
+        }
+        .polish-panel-input textarea {
+            width: 100%; box-sizing: border-box; resize: none; min-height: 44px; max-height: 110px;
+            padding: 9px 10px; border: 1px solid var(--border-color); border-radius: 7px;
+            background: var(--bg-secondary); color: var(--text-primary); font-size: 12px;
+            font-family: inherit; line-height: 1.6;
+        }
+        .polish-panel-input textarea:focus { border-color: var(--accent-primary); outline: none; }
+        .polish-send-btn {
+            float: right; margin-top: 6px; width: 28px; height: 28px; border: none; border-radius: 50%;
+            background: var(--accent-primary); color: #fff; cursor: pointer; font-size: 12px;
+        }
+        .polish-send-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .polish-panel-foot {
+            clear: both; padding: 8px 12px 10px; font-size: 11px; color: var(--text-muted); text-align: center;
+        }
 
         .result-tabs {
             display: flex;
@@ -4275,8 +4361,8 @@
                     </div>
                 </div>
                 <div class="detail-header-right" data-page-node-id="6FhTm7EzhXAAfKYKLfCXI8" id="detailHeaderRight">
-                    <!-- ===== v1.92: AI问答独立页入口，与案件资料并列（不进下拉、不在材料树） ===== -->
-                    <button type="button" class="aiq-top-entry" id="aiqTopEntryBtn" onclick="openAiChatPage()" title="基于本案材料的智能问答"><i class="fas fa-comments"></i> AI问答</button>
+                    <!-- ===== v1.107: 单一 AI 入口，固定在案件资料左侧；未生成进问答，已生成进同页右侧精修面板 ===== -->
+                    <button type="button" class="aiq-top-entry" id="aiqTopEntryBtn" onclick="openAiAssistant()" title="基于本案材料提问；生成文书后可打磨文书"><i class="fas fa-wand-magic-sparkles"></i> AI 助手</button>
                     <!-- ===== v1.91: 案件资料下拉（原三个并列入口收进此处，id 与状态徽标全部保留，点击仍走原函数） ===== -->
                     <div class="case-data-dropdown" id="caseDataDropdown">
                         <button type="button" class="case-data-trigger" id="caseDataTrigger" onclick="toggleCaseDataDropdown(event)" aria-expanded="false" title="查看本案要件、适用法条与历史文书">
@@ -4317,7 +4403,6 @@
                         <button type="button" class="result-format-btn" id="caseDocFormatBtn" onclick="formatDocumentLayout()" title="手动触发全量格式排版（案号/签章/落款）">
                             <i class="fas fa-align-left" id="caseDocFormatBtnIcon"></i> <span id="caseDocFormatBtnLabel">自动排版</span>
                         </button>
-                        <button type="button" class="result-refine-btn header-refine-btn" id="resultRefineBtn" onclick="refineResult()" title="基于当前文书内容进行多轮精修"><i class="fas fa-magic"></i> AI 精修</button>
                         <button type="button" id="headerDownloadBtn" onclick="downloadResult()" title="下载文书"><i class="fas fa-download"></i> 下载</button>
                         <button type="button" class="result-reconfig-btn" id="resultReconfigBtn" onclick="reconfigWithLatestSnapshot()" title="修改文书类型、示例、指令与已选材料，默认沿用最近一次生成时的设置"><i class="fas fa-sliders-h"></i> 重新配置</button>
                         <button type="button" class="result-save-btn header-save-btn" id="resultSaveBtnTop" onclick="saveResult()" title="保存到历史文书"><i class="fas fa-save"></i> 保存</button>
@@ -4588,6 +4673,32 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- v1.107: 同页右侧文书精修面板（与顶部「AI 助手」共用入口，未生成时不出现） -->
+                <aside class="polish-panel" id="polishPanel" aria-label="文书精修">
+                    <div class="polish-panel-head">
+                        <div class="polish-panel-title">
+                            <i class="fas fa-wand-magic-sparkles"></i>
+                            <div><strong>文书精修</strong><small id="polishDocName">当前文书</small></div>
+                        </div>
+                        <button type="button" class="polish-panel-close" onclick="closePolishPanel()" title="关闭精修面板"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="polish-panel-body" id="polishChatMessages">
+                        <div class="polish-empty" id="polishEmpty">
+                            <div class="polish-empty-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
+                            <div class="polish-empty-title">和 AI 一起打磨这份文书</div>
+                            <div class="polish-empty-desc">描述要改什么，AI 会对照本案材料给出具体修改，<br>你逐条确认后才写入文书</div>
+                            <span class="polish-empty-scope"><i class="fas fa-paperclip"></i> 本案材料已参与检索</span>
+                            <div class="polish-empty-try">试试这样问</div>
+                            <button type="button" class="polish-sample-chip" onclick="fillPolishSample()">把第一段当事人姓名改一下，并补充事实说理</button>
+                        </div>
+                    </div>
+                    <div class="polish-panel-input">
+                        <textarea id="polishChatInput" rows="2" placeholder="说明要修改的内容，Enter 发送 / Shift+Enter 换行" onkeydown="handlePolishChatKeydown(event)"></textarea>
+                        <button type="button" class="polish-send-btn" id="polishSendBtn" onclick="sendPolishChat()" title="发送"><i class="fas fa-arrow-up"></i></button>
+                    </div>
+                    <div class="polish-panel-foot" id="polishPanelFoot">接受的修改会写入编辑器，点击顶部「保存」才落库</div>
+                </aside>
             </div>
         </div>
     </div>
@@ -4906,7 +5017,7 @@
     <script src="../js/law-library.js?v=1"></script>
     <!-- V1.2.10: 案件信息编辑弹框公共组件（详情页内弹出，不跳列表页） -->
     <script src="../js/case-edit-dialog.js?v=1"></script>
-    <script src="../js/case-files.js?v=184"></script>
+    <script src="../js/case-files.js?v=186"></script>
     <script>
         // 退出登录（入口位于左侧导航栏底部头像菜单）
         function logout() {
