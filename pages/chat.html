@@ -2506,6 +2506,1149 @@
             color: var(--text-primary);
             white-space: pre-wrap;
         }
+
+        /* ===== V1.3.40 对话首页：固定输入区 + 专业助手目录 ===== */
+        .chat-page.welcome-mode .chat-page-header { display: none; }
+
+        .welcome-page {
+            flex: 1;
+            min-height: 0;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            padding: 0;
+            overflow: hidden;
+            background: var(--bg-primary);
+        }
+
+        .welcome-fixed {
+            flex: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 34px 24px 10px;
+        }
+
+        .welcome-hero {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .welcome-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .welcome-title {
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin: 0 0 8px;
+            line-height: 1.35;
+        }
+
+        .welcome-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
+        .welcome-page .welcome-input-container {
+            max-width: 860px;
+            padding: 14px 16px 12px;
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px rgba(15, 23, 42, 0.04);
+        }
+
+        .welcome-page .selected-tags-bar {
+            min-height: 0;
+            margin-bottom: 0;
+            gap: 6px 8px;
+        }
+
+        .welcome-page .selected-tag {
+            margin-bottom: 8px;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 12px;
+        }
+
+        .welcome-page .welcome-input {
+            min-height: 84px;
+            font-size: 15px;
+        }
+
+        .welcome-page .welcome-input-wrapper {
+            margin-bottom: 8px;
+        }
+
+        .welcome-page .welcome-toolbar {
+            padding-top: 10px;
+        }
+
+        .welcome-page .toolbar-btn {
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 13px;
+            color: var(--accent-primary);
+            border-color: #bfdbfe;
+            background: var(--accent-light);
+        }
+
+        .welcome-page .toolbar-btn:hover {
+            background: #dbeafe;
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .welcome-page .toolbar-btn.active {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .welcome-page .send-btn {
+            width: auto;
+            height: 36px;
+            padding: 0 16px;
+            border-radius: 999px;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            font-family: inherit;
+        }
+
+        .welcome-scroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 8px 24px 40px;
+        }
+
+        .assistant-hub {
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .assistant-section {
+            margin-top: 16px;
+        }
+
+        .assistant-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .assistant-section-title-wrap {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .assistant-section-title {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .assistant-section-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .assistant-text-btn {
+            border: none;
+            background: transparent;
+            color: var(--accent-primary);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: inherit;
+            padding: 4px 9px;
+            border-radius: 999px;
+        }
+
+        .assistant-text-btn:hover {
+            color: var(--accent-primary);
+            background: var(--accent-light);
+        }
+
+        .assistant-search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 34px;
+            padding: 0 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            background: var(--bg-secondary);
+            width: 270px;
+            max-width: 100%;
+        }
+
+        .assistant-search-box i {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .assistant-search-box input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 12px;
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+
+        .assistant-search-box input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .assistant-tabs-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .assistant-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .assistant-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border: none;
+            border-radius: 999px;
+            background: var(--nav-active-bg);
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+
+        .assistant-tab:hover {
+            color: var(--text-primary);
+        }
+
+        .assistant-tab.is-active {
+            background: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .assistant-tab-count {
+            font-size: 11px;
+            opacity: 0.75;
+        }
+
+        .assistant-hint-text {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .assistant-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 10px;
+        }
+
+        .assistant-card {
+            position: relative;
+            display: flex;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+
+        .assistant-card:hover {
+            border-color: #bfdbfe;
+            box-shadow: var(--card-shadow);
+        }
+
+        .assistant-card.is-selected {
+            border-color: var(--accent-primary);
+            background: #f5f9ff;
+            box-shadow: 0 0 0 1px var(--accent-primary);
+        }
+
+        .assistant-card-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px 28px 12px 12px;
+            border: none;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .assistant-card.is-managing .assistant-card-main {
+            cursor: default;
+        }
+
+        .assistant-icon {
+            flex: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .assistant-icon.blue { background: #dbeafe; color: #2563eb; }
+        .assistant-icon.green { background: #d1fae5; color: #10b981; }
+        .assistant-icon.orange { background: #ffedd5; color: #f97316; }
+        .assistant-icon.purple { background: #f3e8ff; color: #9333ea; }
+        .assistant-icon.teal { background: #ccfbf1; color: #14b8a6; }
+        .assistant-icon.red { background: #fee2e2; color: #dc2626; }
+
+        .assistant-copy {
+            flex: 1;
+            min-width: 0;
+            display: block;
+        }
+
+        .assistant-name-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .assistant-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .assistant-badge {
+            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 4px;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .assistant-badge.selected {
+            color: var(--accent-primary);
+            background: var(--accent-light);
+        }
+
+        .assistant-badge.recent {
+            color: var(--text-secondary);
+            background: var(--nav-active-bg);
+        }
+
+        .assistant-desc {
+            display: block;
+            margin-top: 4px;
+            font-size: 12px;
+            line-height: 1.55;
+            color: var(--text-secondary);
+        }
+
+        .assistant-star,
+        .assistant-remove {
+            position: absolute;
+            top: 9px;
+            right: 9px;
+            width: 24px;
+            height: 24px;
+            border: none;
+            border-radius: 6px;
+            background: var(--nav-active-bg);
+            color: #f59e0b;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.72;
+            transition: background 0.15s, opacity 0.15s;
+        }
+
+        .assistant-star:hover {
+            background: #fef3c7;
+            color: #f59e0b;
+            opacity: 1;
+        }
+
+        .assistant-star.is-fav {
+            color: #f59e0b;
+            background: #fef3c7;
+            opacity: 1;
+        }
+
+        .assistant-remove {
+            display: none;
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            opacity: 1;
+        }
+
+        .assistant-remove:hover {
+            color: #dc2626;
+            background: #fee2e2;
+        }
+
+        .assistant-card.is-managing .assistant-remove {
+            display: flex;
+        }
+
+        .assistant-card.is-managing .assistant-star {
+            display: none;
+        }
+
+        .assistant-empty {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 18px;
+            border: 1px dashed var(--border-color);
+            border-radius: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .assistant-empty i {
+            color: var(--text-muted);
+        }
+
+        .assistant-more-wrap {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .assistant-more-btn {
+            border: 1px solid #bfdbfe;
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: inherit;
+            padding: 5px 14px;
+            border-radius: 999px;
+            transition: background 0.15s;
+        }
+
+        .assistant-more-btn:hover {
+            color: var(--accent-primary);
+            background: #dbeafe;
+        }
+
+        /* ===== V1.3.41 助手库入口 + 专业助手库弹窗 ===== */
+        .assistant-tabs-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .assistant-link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 4px 11px;
+            border: 1px solid #bfdbfe;
+            border-radius: 999px;
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s;
+        }
+
+        .assistant-link-btn i {
+            font-size: 10px;
+        }
+
+        .assistant-link-btn:hover {
+            background: #dbeafe;
+            color: var(--accent-primary);
+        }
+
+        .assistant-library-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1600;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(15, 23, 42, 0.42);
+        }
+
+        .assistant-library-overlay.open {
+            display: flex;
+        }
+
+        .assistant-library-dialog {
+            width: min(880px, 94vw);
+            height: min(720px, 88vh);
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24);
+            overflow: hidden;
+        }
+
+        .assistant-library-head {
+            flex: none;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 20px 24px 12px;
+        }
+
+        .assistant-library-kicker {
+            margin: 0 0 4px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent-primary);
+        }
+
+        .assistant-library-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+
+        .assistant-library-close {
+            flex: none;
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .assistant-library-close:hover {
+            background: var(--nav-active-bg);
+            color: var(--text-primary);
+        }
+
+        .assistant-library-search {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 44px;
+            margin: 0 24px 14px;
+            padding: 0 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--bg-secondary);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .assistant-library-search:focus-within {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+        }
+
+        .assistant-library-search i {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .assistant-library-search input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 14px;
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+
+        .assistant-library-search input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .assistant-library-body {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .assistant-library-rail {
+            flex: none;
+            width: 176px;
+            padding: 10px 8px 14px;
+            overflow-y: auto;
+            border-right: 1px solid var(--border-color);
+            background: var(--bg-primary);
+        }
+
+        .assistant-library-group-title {
+            padding: 10px 10px 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .assistant-library-nav {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            margin-bottom: 2px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .assistant-library-nav:hover {
+            background: var(--nav-active-bg);
+            color: var(--text-primary);
+        }
+
+        .assistant-library-nav.is-active {
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            font-weight: 500;
+        }
+
+        .assistant-library-nav-count {
+            flex: none;
+            font-size: 11px;
+            opacity: 0.72;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .assistant-library-results {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 18px 0;
+        }
+
+        .assistant-library-results-head {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .assistant-library-results-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .assistant-library-results-count {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .assistant-library-sort {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .assistant-library-sort select {
+            padding: 4px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-family: inherit;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .assistant-library-hint {
+            flex: none;
+            margin: 8px 0 8px;
+            font-size: 12px;
+            line-height: 1.55;
+            color: var(--text-muted);
+        }
+
+        .assistant-library-list {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 0 4px 14px 0;
+        }
+
+        .assistant-library-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 9px 8px;
+            border-radius: 10px;
+            transition: background 0.15s;
+        }
+
+        .assistant-library-row:hover {
+            background: var(--bg-primary);
+        }
+
+        .assistant-library-row.is-selected {
+            background: var(--accent-light);
+        }
+
+        .assistant-library-row-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .assistant-library-row .assistant-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .assistant-library-row-copy {
+            flex: 1;
+            min-width: 0;
+            display: block;
+        }
+
+        .assistant-library-row-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .assistant-library-row-name {
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .assistant-library-row-tag {
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: var(--nav-active-bg);
+            color: var(--text-secondary);
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .assistant-library-row-desc {
+            display: block;
+            margin-top: 2px;
+            font-size: 12px;
+            line-height: 1.55;
+            color: var(--text-secondary);
+        }
+
+        .assistant-library-star {
+            flex: none;
+            width: 26px;
+            height: 26px;
+            margin-top: 2px;
+            border: none;
+            border-radius: 6px;
+            background: var(--nav-active-bg);
+            color: #f59e0b;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.72;
+            transition: background 0.15s, opacity 0.15s;
+        }
+
+        .assistant-library-star:hover {
+            background: #fef3c7;
+            color: #f59e0b;
+            opacity: 1;
+        }
+
+        .assistant-library-star.is-fav {
+            color: #f59e0b;
+            background: #fef3c7;
+            opacity: 1;
+        }
+
+        .assistant-library-empty {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 18px;
+            border: 1px dashed var(--border-color);
+            border-radius: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* ===== V1.3.43 Composer 对齐现有系统 + 预置提示语 + 常用拖拽排序 ===== */
+        .welcome-page .welcome-input-container {
+            max-width: 860px;
+            padding: 0;
+            border: none;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            overflow: visible;
+        }
+
+        .composer-context-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 2px 6px;
+            min-height: 46px;
+            padding: 9px 12px 22px;
+            background: #f1f3f5;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .composer-ctx-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 8px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.4;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .composer-ctx-btn:hover {
+            background: rgba(15, 23, 42, 0.05);
+            color: var(--text-primary);
+        }
+
+        .composer-ctx-btn > i:first-child {
+            font-size: 13px;
+        }
+
+        .composer-ctx-btn .ctx-caret {
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .composer-ctx-btn.composer-assistant-entry {
+            color: var(--accent-primary);
+        }
+
+        .composer-ctx-btn.composer-assistant-entry .ctx-caret {
+            color: var(--accent-primary);
+            opacity: 0.7;
+        }
+
+        .composer-ctx-btn#taskBtn.active {
+            display: none !important;
+        }
+
+        .composer-ctx-selected {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 6px;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .composer-ctx-selected:hover {
+            background: rgba(15, 23, 42, 0.05);
+        }
+
+        .composer-ctx-selected > i:first-child {
+            font-size: 12px;
+            color: var(--accent-primary);
+        }
+
+        .composer-ctx-selected.case > i:first-child {
+            color: var(--text-secondary);
+        }
+
+        .composer-ctx-selected .ctx-clear {
+            font-size: 10px;
+            color: var(--text-muted);
+            padding: 3px;
+            border-radius: 50%;
+            opacity: 0.65;
+            transition: background 0.15s, opacity 0.15s;
+        }
+
+        .composer-ctx-selected .ctx-clear:hover {
+            background: rgba(15, 23, 42, 0.08);
+            opacity: 1;
+        }
+
+        .composer-kb-tags {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 2px 4px;
+        }
+
+        .composer-context-bar .selected-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 6px;
+            margin: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+
+        .composer-context-bar .selected-tag:hover {
+            background: rgba(15, 23, 42, 0.05);
+        }
+
+        .composer-context-bar .selected-tag > i:first-child {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .composer-context-bar .selected-tag i.fa-times {
+            font-size: 10px;
+            color: var(--text-muted);
+            opacity: 0.7;
+        }
+
+        .composer-box {
+            position: relative;
+            z-index: 1;
+            margin-top: -14px;
+            padding: 14px 16px 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 20px rgba(15, 23, 42, 0.05);
+        }
+
+        .welcome-page .welcome-input-wrapper {
+            margin-bottom: 6px;
+        }
+
+        .welcome-page .welcome-input {
+            min-height: 86px;
+            line-height: 1.65;
+        }
+
+        .welcome-page .welcome-toolbar {
+            border-top: none;
+            padding-top: 0;
+        }
+
+        .toolbar-icon-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 50%;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+            font-family: inherit;
+        }
+
+        .toolbar-icon-btn:hover {
+            background: var(--nav-active-bg);
+            color: var(--text-primary);
+        }
+
+        .toolbar-icon-btn.active {
+            color: var(--accent-primary);
+            background: var(--accent-light);
+        }
+
+        .welcome-page .send-btn {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 50%;
+            font-size: 14px;
+            background: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .welcome-page .send-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .welcome-page .send-btn:disabled {
+            background: #e5e7eb;
+            color: #9ca3af;
+        }
+
+        .assistant-prompts {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .assistant-prompt-chip {
+            padding: 8px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.4;
+            cursor: pointer;
+            font-family: inherit;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+        }
+
+        .assistant-prompt-chip:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            background: var(--accent-light);
+        }
+
+        /* 常用助手拖拽排序 */
+        .assistant-drag-handle {
+            position: absolute;
+            top: 9px;
+            right: 9px;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background: var(--nav-active-bg);
+            color: var(--text-muted);
+            font-size: 12px;
+            cursor: grab;
+            opacity: 0.8;
+            transition: background 0.15s, color 0.15s, opacity 0.15s;
+        }
+
+        .assistant-drag-handle:hover {
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            opacity: 1;
+        }
+
+        .assistant-drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .assistant-card.is-dragging {
+            opacity: 0.45;
+        }
+
+        .assistant-card.drop-before::before,
+        .assistant-card.drop-after::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            bottom: 6px;
+            width: 3px;
+            border-radius: 2px;
+            background: var(--accent-primary);
+        }
+
+        .assistant-card.drop-before::before { left: -6px; }
+        .assistant-card.drop-after::after { right: -6px; }
+
+        @media (max-width: 720px) {
+            .assistant-library-rail { width: 148px; }
+            .assistant-library-results { padding: 12px 12px 0; }
+        }
+
+        @media (max-width: 600px) {
+            .composer-context-bar { padding: 8px 10px 20px; }
+            .composer-box { padding: 12px 12px 6px; }
+            .assistant-prompt-chip { font-size: 12px; padding: 7px 12px; }
+        }
     </style>
 </head>
 <body>
@@ -2858,6 +4001,44 @@
         </div>
     </div>
 
+    <!-- 专业助手库弹窗（V1.3.41） -->
+    <div class="assistant-library-overlay" id="assistantLibraryModal" onclick="if (event.target === this) closeAssistantLibrary()">
+        <div class="assistant-library-dialog" role="dialog" aria-modal="true" aria-labelledby="assistantLibraryHeading">
+            <div class="assistant-library-head">
+                <div>
+                    <p class="assistant-library-kicker">按需选用 · 不影响通用对话</p>
+                    <h2 class="assistant-library-title" id="assistantLibraryHeading">专业助手库</h2>
+                </div>
+                <button type="button" class="assistant-library-close" onclick="closeAssistantLibrary()" aria-label="关闭专业助手库">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <label class="assistant-library-search">
+                <i class="fas fa-search"></i>
+                <input type="text" id="assistantLibrarySearch" placeholder="搜索助手名称、想做的事或关键词" autocomplete="off">
+            </label>
+            <div class="assistant-library-body">
+                <aside class="assistant-library-rail" id="assistantLibraryRail"></aside>
+                <section class="assistant-library-results">
+                    <div class="assistant-library-results-head">
+                        <h3 class="assistant-library-results-title" id="assistantLibraryTitle">全部专业助手</h3>
+                        <span class="assistant-library-results-count" id="assistantLibraryCount"></span>
+                        <label class="assistant-library-sort">
+                            <span>排序</span>
+                            <select id="assistantLibrarySort" onchange="setAssistantLibrarySort(this.value)">
+                                <option value="recommended">推荐排序</option>
+                                <option value="recent">最近使用</option>
+                                <option value="name">名称排序</option>
+                            </select>
+                        </label>
+                    </div>
+                    <p class="assistant-library-hint" id="assistantLibraryHint"></p>
+                    <div class="assistant-library-list" id="assistantLibraryList"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+
     <!-- Reference Modal (参考来源详情弹框) -->
     <div class="reference-modal" id="referenceModal">
         <div class="reference-modal-content">
@@ -2947,39 +4128,57 @@
             <!-- Chat Left Panel -->
             <div class="chat-left">
                 <!-- 欢迎页面 -->
-                <div class="welcome-page" id="welcomePage" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; overflow-y: auto;">
-                    <h1 style="font-size: 28px; font-weight: 500; color: var(--text-primary); margin-bottom: 32px; text-align: center;">今天需要做些什么呢？</h1>
-
-                    <!-- Input Container -->
-                    <div class="welcome-input-container">
-                        <!-- 已选条件标签-->
-                        <div class="selected-tags-bar" id="selectedTagsBar">
-                            <!-- 任务类型标签 -->
-                            <div class="selected-tag" id="taskTag" style="display: none;">
-                                <i class="fas fa-tasks"></i>
-                                <span id="taskTagText">裁判文书</span>
-                                <i class="fas fa-times" onclick="clearTask()"></i>
-                            </div>
-                            <!-- 案由标签 -->
-                            <div class="selected-tag cause" id="causeTag" style="display: none;">
-                                <i class="fas fa-balance-scale"></i>
-                                <span id="causeTagText">民间借贷纠纷</span>
-                                <i class="fas fa-times" onclick="clearCause()"></i>
-                            </div>
-                            <!-- 案件标签 -->
-                            <div class="selected-tag case" id="caseTag" style="display: none;">
-                                <i class="fas fa-folder"></i>
-                                <span id="caseTagText">借贷纠纷案</span>
-                                <i class="fas fa-times" onclick="clearCase()"></i>
-                            </div>
-                            <!-- 知识库标签容器 -->
-                            <span id="kbTagsContainer"></span>
+                <div class="welcome-page" id="welcomePage">
+                    <div class="welcome-fixed">
+                        <div class="welcome-hero">
+                            <div class="welcome-logo"><i class="fas fa-scale-balanced"></i></div>
+                            <h1 class="welcome-title">今天需要做些什么呢？</h1>
+                            <p class="welcome-subtitle">直接描述你要办的事；需要专项处理时，从下方选一位专业助手</p>
                         </div>
 
-                        <!-- 输入框-->
-                        <div class="welcome-input-wrapper">
-                            <textarea class="welcome-input" placeholder="请选择任务类型，我会为您提供帮助……" rows="1" id="inputField"></textarea>
-                        </div>
+                        <!-- Composer（V1.3.43 对齐现有系统布局：顶部上下文条 + 白色输入框 + 底部图标栏） -->
+                        <div class="welcome-input-container">
+                            <div class="composer-context-bar" id="composerContextBar">
+                                <div class="dropdown-wrapper" id="caseWrapper">
+                                    <button type="button" class="composer-ctx-btn" id="caseBtn" onclick="openCaseSelector()" title="关联案件">
+                                        <i class="fas fa-folder"></i>
+                                        <span>关联案件</span>
+                                        <i class="fas fa-chevron-down ctx-caret"></i>
+                                    </button>
+                                </div>
+                                <!-- 新增入口：选专业助手（未选时显示） -->
+                                <button type="button" class="composer-ctx-btn composer-assistant-entry" id="taskBtn" onclick="openAssistantLibrary()" title="选择专业助手">
+                                    <i class="fas fa-compass"></i>
+                                    <span>选专业助手</span>
+                                    <i class="fas fa-chevron-down ctx-caret"></i>
+                                </button>
+                                <!-- 已选专业助手（选中后替代入口显示在关联案件旁，点击可更换） -->
+                                <div class="composer-ctx-selected" id="taskTag" style="display: none;" onclick="openAssistantLibrary()" title="点击更换专业助手">
+                                    <i class="fas fa-compass" id="taskTagIcon"></i>
+                                    <span id="taskTagText">裁判文书</span>
+                                    <i class="fas fa-times ctx-clear" onclick="event.stopPropagation(); clearTask()" title="取消专业助手"></i>
+                                </div>
+                                <!-- 案由标签（保留结构，默认隐藏） -->
+                                <div class="selected-tag cause" id="causeTag" style="display: none;">
+                                    <i class="fas fa-balance-scale"></i>
+                                    <span id="causeTagText">民间借贷纠纷</span>
+                                    <i class="fas fa-times" onclick="clearCause()"></i>
+                                </div>
+                                <!-- 已选案件 -->
+                                <div class="composer-ctx-selected case" id="caseTag" style="display: none;" onclick="openCaseSelector()" title="点击更换案件">
+                                    <i class="fas fa-folder"></i>
+                                    <span id="caseTagText"></span>
+                                    <i class="fas fa-times ctx-clear" onclick="event.stopPropagation(); clearCase()" title="取消关联案件"></i>
+                                </div>
+                                <!-- 已选知识库 -->
+                                <span id="kbTagsContainer" class="composer-kb-tags"></span>
+                            </div>
+
+                            <div class="composer-box">
+                                <!-- 输入框 -->
+                                <div class="welcome-input-wrapper">
+                                    <textarea class="welcome-input" placeholder="描述你要办的事，输入 @ 引用材料或知识库，/ 选择专业助手" rows="1" id="inputField"></textarea>
+                                </div>
 
                         <!-- 已上传文件列表-->
                         <div class="uploaded-files-section" id="attachmentsArea" style="display: none;">
@@ -2995,65 +4194,87 @@
                             </div>
                         </div>
 
-                        <!-- 工具栏-->
-                        <div class="welcome-toolbar">
-                            <div class="toolbar-left">
-                               <!-- 上传文件 -->
-                            
-                                <div class="dropdown-wrapper">
-                                    <button class="toolbar-btn" id="uploadBtn" title="上传附件最多上传10个,单个文件最大50MB,图片最大10MB">
-                                        <i class="fas fa-paperclip"></i>
-                                        
-                                    </button>
-                                    <input type="file" id="fileInput" multiple style="display: none;">
-                                </div>
-                            
-                                <!-- 任务类型选择 -->
-                                <div class="dropdown-wrapper">
-                                    <button class="toolbar-btn" id="taskBtn" onclick="openTaskSelector()">
-                                        <i class="fas fa-tasks"></i>
-                                        <span>任务</span>
-                                    </button>
-                                </div>
-                                <!-- 案由选择 -->
-                                <div class="dropdown-wrapper" id="causeWrapper" style="display: none;">
-                                    <button class="toolbar-btn" id="causeBtn" onclick="openCauseSelector()">
-                                        <i class="fas fa-balance-scale"></i>
-                                        <span>案由</span>
-                                    </button>
-                                </div>
-                                <!-- 案件选择（V1.3.37: 常驻入口，选任务后仍可选择/保留案件） -->
-                                <div class="dropdown-wrapper" id="caseWrapper" style="position: relative;">
-                                    <button class="toolbar-btn" id="caseBtn" onclick="openCaseSelector()">
-                                        <i class="fas fa-folder"></i>
-                                        <span>案件</span>
-                                    </button>
-                                </div>
-                              
-                                <!-- 知识库-->
-                                <div class="dropdown-wrapper" style="position: relative;">
-                                    <button class="toolbar-btn" id="kbBtn">
-                                        <i class="fas fa-book-open"></i>
-                                        <span>知识库</span>
-                                    </button>
-                                    <div class="kb-dropdown-menu" id="kbMenu" style="position: absolute; bottom: calc(100% + 8px); left: 0; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: var(--hover-shadow); min-width: 320px; max-height: 450px; overflow: hidden; z-index: 1002; display: none;">
-                                        <div style="padding: 12px 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                                            <span style="font-size: 14px; font-weight: 600; color: var(--text-primary);">选择知识库</span>
-                                            <span id="kbMenuClose" style="color: var(--text-muted); cursor: pointer; transition: color 0.2s;"><i class="fas fa-times"></i></span>
+                                <!-- 底部图标栏（对齐现有系统：左 + / 知识库，右 ↑ 发送） -->
+                                <div class="welcome-toolbar">
+                                    <div class="toolbar-left">
+                                        <!-- 上传文件 -->
+                                        <div class="dropdown-wrapper">
+                                            <button type="button" class="toolbar-icon-btn" id="uploadBtn" title="上传附件（最多10个，单个文件最大50MB，图片最大10MB）">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                            <input type="file" id="fileInput" multiple style="display: none;">
                                         </div>
-                                        <div style="padding: 12px; border-bottom: 1px solid var(--border-color);">
-                                            <input type="text" placeholder="搜索知识库……" id="kbSearchInput" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s;">
+                                        <!-- 案由选择（保留结构，默认隐藏） -->
+                                        <div class="dropdown-wrapper" id="causeWrapper" style="display: none;">
+                                            <button type="button" class="toolbar-icon-btn" id="causeBtn" onclick="openCauseSelector()" title="案由">
+                                                <i class="fas fa-balance-scale"></i>
+                                            </button>
                                         </div>
-                                        <div class="kb-menu-list" id="kbMenuList" style="max-height: 320px; overflow-y: auto; padding: 8px;">
-                                            <!-- 动态渲染三级知识库菜单 -->
+                                        <!-- 知识库 -->
+                                        <div class="dropdown-wrapper" style="position: relative;">
+                                            <button type="button" class="toolbar-icon-btn" id="kbBtn" title="选择知识库">
+                                                <i class="fas fa-database"></i>
+                                            </button>
+                                            <div class="kb-dropdown-menu" id="kbMenu" style="position: absolute; bottom: calc(100% + 8px); left: 0; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: var(--hover-shadow); min-width: 320px; max-height: 450px; overflow: hidden; z-index: 1002; display: none;">
+                                                <div style="padding: 12px 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                                                    <span style="font-size: 14px; font-weight: 600; color: var(--text-primary);">选择知识库</span>
+                                                    <span id="kbMenuClose" style="color: var(--text-muted); cursor: pointer; transition: color 0.2s;"><i class="fas fa-times"></i></span>
+                                                </div>
+                                                <div style="padding: 12px; border-bottom: 1px solid var(--border-color);">
+                                                    <input type="text" placeholder="搜索知识库……" id="kbSearchInput" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s;">
+                                                </div>
+                                                <div class="kb-menu-list" id="kbMenuList" style="max-height: 320px; overflow-y: auto; padding: 8px;">
+                                                    <!-- 动态渲染三级知识库菜单 -->
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
+
+                                    <button class="send-btn" id="sendBtn" title="发送">
+                                        <i class="fas fa-arrow-up"></i>
+                                    </button>
                                 </div>
                             </div>
+                        </div>
 
-                            <button class="send-btn" id="sendBtn" title="发送">
-                                <i class="fas fa-paper-plane"></i>
-                            </button>
+                        <!-- 选中助手后：对话框下方展示预置提示语 -->
+                        <div class="assistant-prompts" id="assistantPrompts" style="display: none;"></div>
+                    </div>
+
+                    <div class="welcome-scroll" id="welcomeScroll">
+                        <div class="assistant-hub">
+                            <section class="assistant-section" id="assistantCommonSection">
+                                <div class="assistant-section-head">
+                                    <div class="assistant-section-title-wrap">
+                                        <h2 class="assistant-section-title">常用专业助手</h2>
+                                        <span class="assistant-section-meta" id="assistantCommonMeta"></span>
+                                    </div>
+                                    <button type="button" class="assistant-text-btn" id="assistantManageBtn" onclick="toggleAssistantManage()">管理常用</button>
+                                </div>
+                                <div class="assistant-grid" id="assistantCommonGrid"></div>
+                            </section>
+
+                            <section class="assistant-section" id="assistantExploreSection">
+                                <div class="assistant-section-head">
+                                    <div class="assistant-section-title-wrap">
+                                        <h2 class="assistant-section-title">探索专业助手</h2>
+                                        <span class="assistant-section-meta" id="assistantExploreMeta"></span>
+                                    </div>
+                                    <label class="assistant-search-box">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" id="assistantSearchInput" placeholder="搜索专业助手，或你想做的事" autocomplete="off">
+                                    </label>
+                                </div>
+                                <div class="assistant-tabs-row">
+                                    <div class="assistant-tags" id="assistantTagTabs"></div>
+                                    <div class="assistant-tabs-right">
+                                        <span class="assistant-hint-text">点星标设为常用</span>
+                                        <button type="button" class="assistant-link-btn" onclick="openAssistantLibrary()">在助手库查看全部<i class="fas fa-chevron-right"></i></button>
+                                    </div>
+                                </div>
+                                <div class="assistant-grid" id="assistantExploreGrid"></div>
+                                <div class="assistant-more-wrap" id="assistantMoreWrap"></div>
+                            </section>
                         </div>
                     </div>
                 </div>
@@ -4132,11 +5353,13 @@
         function showWelcomePage() {
             document.getElementById('welcomePage').style.display = 'flex';
             document.getElementById('chatMessages').style.display = 'none';
+            document.querySelector('.chat-page').classList.add('welcome-mode');
             document.querySelector('.chat-page-title').textContent = '';
             // 重置输入框
             document.getElementById('inputField').value = '';
             document.getElementById('attachmentsArea').style.display = 'none';
             // 不重置已选择的标签，保持用户选择
+            renderAssistantHub();
         }
 
         // ===== 任务类型选择器 =====
@@ -4148,18 +5371,586 @@
             document.getElementById('taskSelectorModal').classList.remove('active');
         }
 
-        // 任务类型对应的输入指令（V1.3.36: 同步 9 个 chatbot 预设）
-        const taskPlaceholders = {
-            '执行裁定书': '输入执行案件信息或指令，我来帮您生成执行裁定书',
-            '文书AI评查': '上传待评查文书，我来帮您进行文书质量评查',
-            '裁判文书': '输入案件材料与指令，我来帮您生成裁判文书',
-            '五步法二审文书': '上传二审案件材料，按五步法流程生成二审文书',
-            '公文写作流程': '输入公文写作需求，我来帮您按流程生成公文',
-            '案由生成': '输入案件事实，我来帮您生成案由',
-            '庭审提纲': '上传案件材料，输入您的庭审要求，我来帮您生成庭审提纲',
-            '类案检索': '输入案件描述或关键词，我来帮您检索相关类似案例',
-            '法条适用': '输入案件事实或法律问题，我来帮您查找适用法条'
+        // ===== V1.3.40 对话首页：专业助手目录（AgentFlow chatbot 预设 mock；标签动态归并） =====
+        // V1.3.43: 输入框占位语对齐现有系统（选中助手后不再改占位语，助手差异由下方预置提示语承载）
+        const INPUT_PLACEHOLDER = '描述你要办的事，输入 @ 引用材料或知识库，/ 选择专业助手';
+        const DEFAULT_ASSISTANT_PLACEHOLDER = INPUT_PLACEHOLDER;
+        // 标签由助手数据的 tag 动态归并（按首次出现顺序）；新增标签只需数据出现新值，前端零改动
+        const ASSISTANT_TAGS = [];
+        const CHATBOT_ASSISTANTS = [
+            { key: '文书AI评查', group: 'case', tag: '审查评查', icon: 'fa-clipboard-list', tone: 'blue',
+              desc: '引用或上传待评查文书，逐项检查问题并给出修改建议',
+              placeholder: '上传待评查文书，我来帮您进行文书质量评查',
+              prompts: ['评查这份文书', '检查事实认定是否遗漏', '核对裁判理由与法条引用', '生成评查意见'] },
+            { key: '裁判文书', group: 'case', tag: '起草撰写', icon: 'fa-pen-fancy', tone: 'orange',
+              desc: '输入案件材料与要求，按审理要点生成判决书初稿',
+              placeholder: '输入案件材料与指令，我来帮您生成裁判文书',
+              prompts: ['起草一审判决书', '归纳诉讼请求与答辩', '总结争议焦点', '生成说理部分'] },
+            { key: '五步法二审文书', group: 'case', tag: '起草撰写', icon: 'fa-diagram-project', tone: 'green',
+              desc: '按五步法分步梳理事实、焦点与法条，生成二审文书',
+              placeholder: '上传二审案件材料，按五步法流程生成二审文书',
+              prompts: ['梳理上诉理由', '归纳二审争议焦点', '审查一审事实认定', '起草二审文书'] },
+            { key: '执行裁定书', group: 'case', tag: '起草撰写', icon: 'fa-gavel', tone: 'orange',
+              desc: '输入执行案件信息，生成执行裁定书',
+              placeholder: '输入执行案件信息或指令，我来帮您生成执行裁定书',
+              prompts: ['起草执行裁定书', '核查执行依据', '整理执行措施', '生成裁定理由'] },
+            { key: '公文写作流程', group: 'general', tag: '起草撰写', icon: 'fa-file-alt', tone: 'blue',
+              desc: '说明事由与文种，按公文格式生成文稿',
+              placeholder: '输入公文写作需求，我来帮您按流程生成公文',
+              prompts: ['起草一份通知', '起草请示', '起草工作函', '起草情况报告'] },
+            { key: '案由生成', group: 'general', tag: '梳理分析', icon: 'fa-tags', tone: 'teal',
+              desc: '输入案件事实，判断并给出合适案由',
+              placeholder: '输入案件事实，我来帮您生成案由',
+              prompts: ['根据材料判断案由', '核对案由是否准确', '分析法律关系', '列出备选案由'] },
+            { key: '庭审提纲', group: 'general', tag: '梳理分析', icon: 'fa-clipboard-list', tone: 'green',
+              desc: '输入案件材料与审理要求，生成庭审提纲',
+              placeholder: '上传案件材料，输入您的庭审要求，我来帮您生成庭审提纲',
+              prompts: ['生成庭审提纲', '列明庭审调查问题', '整理举证质证要点', '补充法庭辩论问题'] },
+            { key: '类案检索', group: 'general', tag: '检索适用', icon: 'fa-search', tone: 'purple',
+              desc: '描述案情或关键词，检索相似案例并汇总参考',
+              placeholder: '输入案件描述或关键词，我来帮您检索相关类似案例',
+              prompts: ['检索相似案例', '按争议焦点检索', '查找本院类似案例', '汇总类案裁判规则'] },
+            { key: '法条适用', group: 'general', tag: '检索适用', icon: 'fa-balance-scale', tone: 'red',
+              desc: '描述案件事实或法律问题，查找适用法条',
+              placeholder: '输入案件事实或法律问题，我来帮您查找适用法条',
+              prompts: ['检索法条', 'AI法条推荐（上传材料）', 'AI法条推荐（选择案件）', '自由问答'] },
+            // 计算与事务（V1.3.41 演示 mock：参考稿同款 4 个，真实环境由 AgentFlow 预设与标签替换）
+            { key: '诉讼费计算', group: 'general', tag: '计算与事务', icon: 'fa-calculator', tone: 'blue',
+              desc: '输入标的额与案件类型，核算受理费、申请费并附计算依据',
+              placeholder: '输入标的额、案件类型与审理程序，我来帮您核算诉讼费',
+              prompts: ['计算案件受理费', '财产案件受理费', '申请费怎么算', '诉讼费减免情形'] },
+            { key: '发票汇总', group: 'general', tag: '计算与事务', icon: 'fa-file-invoice', tone: 'teal',
+              desc: '上传发票，逐张提取要素、核对勾稽关系并汇总清单',
+              placeholder: '上传发票，我来帮您提取要素并汇总清单',
+              prompts: ['汇总这批发票', '核对发票勾稽关系', '提取发票要素', '生成发票清单'] },
+            { key: '卷宗脱敏', group: 'general', tag: '计算与事务', icon: 'fa-user-shield', tone: 'purple',
+              desc: '上传卷宗，识别并遮蔽当事人敏感信息，输出脱敏文本',
+              placeholder: '上传卷宗，我来帮您识别并遮蔽敏感信息',
+              prompts: ['脱敏导出卷宗', '遮蔽当事人身份信息', '屏蔽住址与联系方式', '检查脱敏是否完整'] },
+            { key: '外文翻译', group: 'general', tag: '计算与事务', icon: 'fa-language', tone: 'orange',
+              desc: '上传外文材料，逐段给出中文对照并标注需核对要点',
+              placeholder: '上传外文材料，我来帮您逐段翻译并标注核对要点',
+              prompts: ['翻译这份外文材料', '逐段中英对照', '标注需要核对的专业术语', '翻译证据材料'] }
+        ];
+        CHATBOT_ASSISTANTS.forEach(function (a) {
+            if (a.tag && ASSISTANT_TAGS.indexOf(a.tag) < 0) ASSISTANT_TAGS.push(a.tag);
+        });
+        const CHATBOT_ASSISTANT_MAP = {};
+        CHATBOT_ASSISTANTS.forEach(function (a) { CHATBOT_ASSISTANT_MAP[a.key] = a; });
+
+        // 常用 / 最近使用（仅本机 localStorage）
+        const ASSISTANT_FAV_KEY = 'caseAssistant_favAssistants';
+        const ASSISTANT_RECENT_KEY = 'caseAssistant_recentAssistants';
+        const ASSISTANT_FAV_LIMIT = 6;
+        const ASSISTANT_RECENT_LIMIT = 6;
+        const ASSISTANT_DEFAULT_FAVS = ['裁判文书', '文书AI评查'];
+        const assistantHubState = { favs: [], recents: [], activeTag: 'all', query: '', sort: 'recommended', expanded: false, managing: false, ready: false };
+
+        function readAssistantList(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw === null) return null;
+                const arr = JSON.parse(raw);
+                if (!Array.isArray(arr)) return [];
+                const seen = {};
+                return arr.filter(function (k) {
+                    if (typeof k !== 'string' || !CHATBOT_ASSISTANT_MAP[k] || seen[k]) return false;
+                    seen[k] = true;
+                    return true;
+                });
+            } catch (e) { return null; }
+        }
+
+        function writeAssistantList(key, list) {
+            try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+        }
+
+        function ensureAssistantHubState() {
+            if (assistantHubState.ready) return;
+            let favs = readAssistantList(ASSISTANT_FAV_KEY);
+            if (favs === null) {
+                favs = ASSISTANT_DEFAULT_FAVS.slice();
+                writeAssistantList(ASSISTANT_FAV_KEY, favs);
+            }
+            assistantHubState.favs = favs.slice(0, ASSISTANT_FAV_LIMIT);
+            assistantHubState.recents = (readAssistantList(ASSISTANT_RECENT_KEY) || []).slice(0, ASSISTANT_RECENT_LIMIT);
+            assistantHubState.ready = true;
+        }
+
+        function rememberRecentAssistant(key) {
+            if (!CHATBOT_ASSISTANT_MAP[key]) return;
+            ensureAssistantHubState();
+            assistantHubState.recents = [key].concat(assistantHubState.recents.filter(function (k) { return k !== key; })).slice(0, ASSISTANT_RECENT_LIMIT);
+            writeAssistantList(ASSISTANT_RECENT_KEY, assistantHubState.recents);
+        }
+
+        function assistantCardHtml(a, opts) {
+            opts = opts || {};
+            const selected = currentSelection.task === a.key;
+            const isFav = assistantHubState.favs.indexOf(a.key) >= 0;
+            const isRecent = assistantHubState.recents.indexOf(a.key) >= 0;
+            const badges = selected
+                ? '<span class="assistant-badge selected">本次已选</span>'
+                : (opts.showRecent && isRecent ? '<span class="assistant-badge recent">最近使用</span>' : '');
+            const clickHandler = opts.common ? 'onCommonAssistantClick' : 'selectAssistantFromCard';
+            const action = opts.common
+                ? '<button type="button" class="assistant-remove" title="移出常用" onclick="toggleAssistantFavorite(\'' + a.key + '\', event)"><i class="fas fa-times"></i></button>'
+                : '<button type="button" class="assistant-star' + (isFav ? ' is-fav' : '') + '" title="' + (isFav ? '取消常用' : '设为常用') + '" onclick="toggleAssistantFavorite(\'' + a.key + '\', event)"><i class="' + (isFav ? 'fas' : 'far') + ' fa-star"></i></button>';
+            // V1.3.43: 常用区卡片支持拖拽排序（仅非管理态显示拖拽手柄）
+            const dragHandle = opts.common && !assistantHubState.managing
+                ? '<span class="assistant-drag-handle" draggable="true" title="拖拽调整常用顺序" onclick="event.stopPropagation()" ondragstart="onAssistantDragStart(event, \'' + a.key + '\')" ondragend="onAssistantDragEnd(event)"><i class="fas fa-grip-vertical"></i></span>'
+                : '';
+            return '<div class="assistant-card' + (selected ? ' is-selected' : '') + (opts.common && assistantHubState.managing ? ' is-managing' : '') + '" data-assistant="' + a.key + '">' +
+                '<button type="button" class="assistant-card-main" onclick="' + clickHandler + '(\'' + a.key + '\')">' +
+                    '<span class="assistant-icon ' + a.tone + '"><i class="fas ' + a.icon + '"></i></span>' +
+                    '<span class="assistant-copy">' +
+                        '<span class="assistant-name-row"><span class="assistant-name">' + a.key + '</span>' + badges + '</span>' +
+                        '<span class="assistant-desc">' + a.desc + '</span>' +
+                    '</span>' +
+                '</button>' + action + dragHandle + '</div>';
+        }
+
+        function renderAssistantCommon() {
+            ensureAssistantHubState();
+            const grid = document.getElementById('assistantCommonGrid');
+            if (!grid) return;
+            const meta = document.getElementById('assistantCommonMeta');
+            const manageBtn = document.getElementById('assistantManageBtn');
+            const items = assistantHubState.favs.map(function (k) { return CHATBOT_ASSISTANT_MAP[k]; }).filter(Boolean);
+            if (meta) meta.textContent = items.length ? ('已添加 ' + items.length + ' 个 · 上限 ' + ASSISTANT_FAV_LIMIT) : ('上限 ' + ASSISTANT_FAV_LIMIT);
+            if (manageBtn) {
+                manageBtn.style.display = items.length ? '' : 'none';
+                manageBtn.textContent = assistantHubState.managing ? '完成' : '管理常用';
+            }
+            if (!items.length) {
+                grid.innerHTML = '<div class="assistant-empty"><i class="fas fa-star"></i><span>还没有常用专业助手，点下方助手卡片右上角星标即可固定到这里。</span><button type="button" class="assistant-text-btn" onclick="focusAssistantHub()">去挑选</button></div>';
+                return;
+            }
+            grid.innerHTML = items.map(function (a) { return assistantCardHtml(a, { common: true }); }).join('');
+        }
+
+        function renderAssistantExplore() {
+            ensureAssistantHubState();
+            const grid = document.getElementById('assistantExploreGrid');
+            const tabsEl = document.getElementById('assistantTagTabs');
+            if (!grid || !tabsEl) return;
+            const q = assistantHubState.query.trim().toLowerCase();
+            const matched = CHATBOT_ASSISTANTS.filter(function (a) {
+                if (!q) return true;
+                return a.key.toLowerCase().indexOf(q) >= 0 || a.desc.toLowerCase().indexOf(q) >= 0 || a.tag.toLowerCase().indexOf(q) >= 0;
+            });
+            const tabs = [{ id: 'all', label: '全部' }].concat(ASSISTANT_TAGS.map(function (t) { return { id: t, label: t }; }));
+            tabsEl.innerHTML = tabs.map(function (t) {
+                const count = t.id === 'all' ? matched.length : matched.filter(function (a) { return a.tag === t.id; }).length;
+                return '<button type="button" class="assistant-tab' + (assistantHubState.activeTag === t.id ? ' is-active' : '') + '" onclick="setAssistantTag(\'' + t.id + '\')">' + t.label + '<span class="assistant-tab-count">' + count + '</span></button>';
+            }).join('');
+            let filtered = matched.filter(function (a) { return assistantHubState.activeTag === 'all' || a.tag === assistantHubState.activeTag; });
+            filtered = sortAssistantItems(filtered);
+            const meta = document.getElementById('assistantExploreMeta');
+            if (meta) {
+                if (assistantHubState.activeTag === 'all' && !q) {
+                    const usedTags = ASSISTANT_TAGS.filter(function (t) { return CHATBOT_ASSISTANTS.some(function (a) { return a.tag === t; }); });
+                    meta.textContent = '共 ' + CHATBOT_ASSISTANTS.length + ' 个 · ' + usedTags.length + ' 类';
+                } else {
+                    meta.textContent = '找到 ' + filtered.length + ' 个';
+                }
+            }
+            const limit = assistantHubState.expanded ? filtered.length : 9;
+            const visible = filtered.slice(0, limit);
+            grid.innerHTML = visible.length
+                ? visible.map(function (a) { return assistantCardHtml(a, { showRecent: true }); }).join('')
+                : '<div class="assistant-empty"><i class="fas fa-search"></i><span>没有找到匹配的专业助手，换个关键词或标签试试。</span></div>';
+            const moreWrap = document.getElementById('assistantMoreWrap');
+            if (moreWrap) {
+                if (filtered.length > 9) {
+                    moreWrap.innerHTML = assistantHubState.expanded
+                        ? '<button type="button" class="assistant-more-btn" onclick="toggleAssistantExpand()">收起 <i class="fas fa-chevron-up"></i></button>'
+                        : '<button type="button" class="assistant-more-btn" onclick="toggleAssistantExpand()">展开全部 ' + filtered.length + ' 个 <i class="fas fa-chevron-down"></i></button>';
+                } else {
+                    moreWrap.innerHTML = '';
+                }
+            }
+        }
+
+        // ===== V1.3.43 常用助手拖拽排序 =====
+        let assistantDragKey = null;
+
+        function onAssistantDragStart(evt, key) {
+            if (assistantHubState.managing) { evt.preventDefault(); return; }
+            assistantDragKey = key;
+            if (evt.dataTransfer) {
+                evt.dataTransfer.effectAllowed = 'move';
+                try { evt.dataTransfer.setData('text/plain', key); } catch (e) {}
+            }
+            const card = evt.target.closest('.assistant-card');
+            if (card) setTimeout(function () { card.classList.add('is-dragging'); }, 0);
+        }
+
+        function clearAssistantDropMarkers() {
+            document.querySelectorAll('#assistantCommonGrid .assistant-card.drop-before, #assistantCommonGrid .assistant-card.drop-after').forEach(function (c) {
+                c.classList.remove('drop-before');
+                c.classList.remove('drop-after');
+            });
+        }
+
+        function resolveAssistantDropTarget(evt) {
+            const direct = evt.target.closest ? evt.target.closest('.assistant-card') : null;
+            if (direct && direct.dataset.assistant) {
+                if (direct.dataset.assistant === assistantDragKey) return null;
+                const rect = direct.getBoundingClientRect();
+                return { card: direct, key: direct.dataset.assistant, after: evt.clientX > rect.left + rect.width / 2 };
+            }
+            let best = null;
+            let bestD = Infinity;
+            document.querySelectorAll('#assistantCommonGrid .assistant-card').forEach(function (card) {
+                if (card.dataset.assistant === assistantDragKey) return;
+                const r = card.getBoundingClientRect();
+                const d = Math.abs(evt.clientX - (r.left + r.width / 2)) + Math.abs(evt.clientY - (r.top + r.height / 2));
+                if (d < bestD) {
+                    bestD = d;
+                    best = { card: card, key: card.dataset.assistant, after: evt.clientX > r.left + r.width / 2 };
+                }
+            });
+            return best;
+        }
+
+        function onAssistantDragOver(evt) {
+            if (!assistantDragKey) return;
+            evt.preventDefault();
+            if (evt.dataTransfer) evt.dataTransfer.dropEffect = 'move';
+            clearAssistantDropMarkers();
+            const t = resolveAssistantDropTarget(evt);
+            if (t) t.card.classList.add(t.after ? 'drop-after' : 'drop-before');
+        }
+
+        function onAssistantDragEnd(evt) {
+            const card = evt.target.closest ? evt.target.closest('.assistant-card') : null;
+            if (card) card.classList.remove('is-dragging');
+            clearAssistantDropMarkers();
+            assistantDragKey = null;
+        }
+
+        function onAssistantDrop(evt) {
+            if (!assistantDragKey) return;
+            evt.preventDefault();
+            const t = resolveAssistantDropTarget(evt);
+            const fromKey = assistantDragKey;
+            clearAssistantDropMarkers();
+            assistantDragKey = null;
+            if (t) moveFavoriteAssistant(fromKey, t.key, t.after);
+        }
+
+        function moveFavoriteAssistant(fromKey, targetKey, after) {
+            ensureAssistantHubState();
+            const list = assistantHubState.favs.slice();
+            const fromIdx = list.indexOf(fromKey);
+            if (fromIdx < 0) return false;
+            list.splice(fromIdx, 1);
+            let toIdx = list.indexOf(targetKey);
+            if (toIdx < 0) return false;
+            if (after) toIdx += 1;
+            list.splice(toIdx, 0, fromKey);
+            assistantHubState.favs = list;
+            writeAssistantList(ASSISTANT_FAV_KEY, list);
+            renderAssistantHub();
+            if (assistantLibraryState.open) renderAssistantLibrary();
+            return true;
+        }
+
+        // ===== V1.3.43 选中助手后：对话框下方预置提示语 =====
+        function renderAssistantPrompts() {
+            const wrap = document.getElementById('assistantPrompts');
+            if (!wrap) return;
+            const key = currentSelection.task;
+            const a = key && CHATBOT_ASSISTANT_MAP[key];
+            const prompts = a && a.prompts ? a.prompts : [];
+            if (!prompts.length) {
+                wrap.style.display = 'none';
+                wrap.innerHTML = '';
+                return;
+            }
+            wrap.style.display = 'flex';
+            wrap.innerHTML = prompts.map(function (p, i) {
+                return '<button type="button" class="assistant-prompt-chip" onclick="applyAssistantPrompt(\'' + key + '\',' + i + ')">' + p + '</button>';
+            }).join('');
+        }
+
+        function applyAssistantPrompt(key, index) {
+            const a = CHATBOT_ASSISTANT_MAP[key];
+            if (!a || !a.prompts || !a.prompts[index]) return;
+            const field = document.getElementById('inputField');
+            if (!field) return;
+            field.value = a.prompts[index];
+            field.dispatchEvent(new Event('input'));
+            field.focus();
+            try { field.setSelectionRange(field.value.length, field.value.length); } catch (e) {}
+        }
+
+        function renderAssistantHub() {
+            renderAssistantCommon();
+            renderAssistantExplore();
+            renderAssistantPrompts();
+        }
+
+        function toggleAssistantFavorite(key, evt) {
+            if (evt) { evt.stopPropagation(); }
+            if (!CHATBOT_ASSISTANT_MAP[key]) return;
+            ensureAssistantHubState();
+            const idx = assistantHubState.favs.indexOf(key);
+            if (idx >= 0) {
+                assistantHubState.favs.splice(idx, 1);
+                if (!assistantHubState.favs.length) assistantHubState.managing = false;
+            } else {
+                if (assistantHubState.favs.length >= ASSISTANT_FAV_LIMIT) {
+                    showNotification('常用专业助手最多 ' + ASSISTANT_FAV_LIMIT + ' 个，请先移除一个', 'warning');
+                    return;
+                }
+                assistantHubState.favs.unshift(key);
+            }
+            writeAssistantList(ASSISTANT_FAV_KEY, assistantHubState.favs);
+            renderAssistantHub();
+            if (assistantLibraryState.open) renderAssistantLibrary();
+        }
+
+        function toggleAssistantManage() {
+            ensureAssistantHubState();
+            if (!assistantHubState.favs.length) return;
+            assistantHubState.managing = !assistantHubState.managing;
+            renderAssistantHub();
+        }
+
+        function onCommonAssistantClick(key) {
+            if (assistantHubState.managing) return;
+            selectAssistantFromCard(key);
+        }
+
+        function selectAssistantFromCard(key) {
+            const a = CHATBOT_ASSISTANT_MAP[key];
+            if (!a) return;
+            if (currentSelection.task === key) { clearTask(); return; }
+            selectTask(key, a.group);
+            const field = document.getElementById('inputField');
+            if (field) field.focus();
+        }
+
+        function setAssistantTag(tag) {
+            assistantHubState.activeTag = tag;
+            assistantHubState.expanded = false;
+            renderAssistantExplore();
+        }
+
+        function toggleAssistantExpand() {
+            assistantHubState.expanded = !assistantHubState.expanded;
+            renderAssistantExplore();
+        }
+
+        function focusAssistantHub() {
+            const scroll = document.getElementById('welcomeScroll');
+            const section = document.getElementById('assistantExploreSection');
+            if (scroll && section) {
+                const top = section.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 10;
+                scroll.scrollTo({ top: top < 0 ? 0 : top, behavior: 'smooth' });
+            }
+            const input = document.getElementById('assistantSearchInput');
+            if (input) setTimeout(function () { input.focus({ preventScroll: true }); }, 200);
+        }
+
+        // ===== V1.3.41 专业助手库弹窗 =====
+        const ASSISTANT_LIBRARY_SORT_HINTS = {
+            recommended: '综合你的常用、最近使用、工作侧重与平台基线排序，结果仅你可见。',
+            recent: '按最近一次使用时间由近到远排列，尚未用过的排在后面。',
+            name: '按名称拼音顺序排列。'
         };
+        const assistantLibraryState = { open: false, view: 'all', query: '' };
+
+        function assistantRecommendScore(a) {
+            let score = 100 - CHATBOT_ASSISTANTS.indexOf(a);
+            const fi = assistantHubState.favs.indexOf(a.key);
+            if (fi >= 0) score += 2000 - fi * 10;
+            const ri = assistantHubState.recents.indexOf(a.key);
+            if (ri >= 0) score += 1000 - ri * 10;
+            return score;
+        }
+
+        function getAssistantLibraryViewItems() {
+            ensureAssistantHubState();
+            let items;
+            if (assistantLibraryState.view === 'recent') {
+                items = assistantHubState.recents.map(function (k) { return CHATBOT_ASSISTANT_MAP[k]; }).filter(Boolean);
+            } else if (assistantLibraryState.view === 'fav') {
+                items = assistantHubState.favs.map(function (k) { return CHATBOT_ASSISTANT_MAP[k]; }).filter(Boolean);
+            } else if (assistantLibraryState.view === 'all') {
+                items = CHATBOT_ASSISTANTS.slice();
+            } else if (assistantLibraryState.view.indexOf('tag:') === 0) {
+                const tag = assistantLibraryState.view.slice(4);
+                items = CHATBOT_ASSISTANTS.filter(function (a) { return a.tag === tag; });
+            } else {
+                items = CHATBOT_ASSISTANTS.slice();
+            }
+            const q = assistantLibraryState.query.trim().toLowerCase();
+            if (q) {
+                items = items.filter(function (a) {
+                    return a.key.toLowerCase().indexOf(q) >= 0 || a.desc.toLowerCase().indexOf(q) >= 0 || a.tag.toLowerCase().indexOf(q) >= 0;
+                });
+            }
+            return items;
+        }
+
+        // V1.3.42: 首页探索区与助手库共用同一排序（assistantHubState.sort）
+        function sortAssistantItems(items) {
+            const list = items.slice();
+            if (assistantHubState.sort === 'name') {
+                return list.sort(function (a, b) { return a.key.localeCompare(b.key, 'zh-Hans-CN'); });
+            }
+            if (assistantHubState.sort === 'recent') {
+                const rec = assistantHubState.recents;
+                const rank = function (a) { const i = rec.indexOf(a.key); return i < 0 ? 999 : i; };
+                return list.sort(function (a, b) { return rank(a) - rank(b) || assistantRecommendScore(b) - assistantRecommendScore(a); });
+            }
+            return list.sort(function (a, b) { return assistantRecommendScore(b) - assistantRecommendScore(a); });
+        }
+
+        function renderAssistantLibrary() {
+            ensureAssistantHubState();
+            const rail = document.getElementById('assistantLibraryRail');
+            const listEl = document.getElementById('assistantLibraryList');
+            if (!rail || !listEl) return;
+            const views = [
+                { group: '我的视图' },
+                { id: 'recent', label: '最近使用', count: assistantHubState.recents.length },
+                { id: 'fav', label: '常用', count: assistantHubState.favs.length },
+                { group: '按工作内容' },
+                { id: 'all', label: '全部专业助手', count: CHATBOT_ASSISTANTS.length }
+            ];
+            ASSISTANT_TAGS.forEach(function (tag) {
+                const count = CHATBOT_ASSISTANTS.filter(function (a) { return a.tag === tag; }).length;
+                views.push({ id: 'tag:' + tag, label: tag, count: count });
+            });
+            rail.innerHTML = views.map(function (v) {
+                if (v.group) return '<div class="assistant-library-group-title">' + v.group + '</div>';
+                return '<button type="button" class="assistant-library-nav' + (assistantLibraryState.view === v.id ? ' is-active' : '') + '" onclick="setAssistantLibraryView(\'' + v.id + '\')"><span>' + v.label + '</span><span class="assistant-library-nav-count">' + v.count + '</span></button>';
+            }).join('');
+            const titleEl = document.getElementById('assistantLibraryTitle');
+            let title = '全部专业助手';
+            if (assistantLibraryState.view === 'recent') title = '最近使用';
+            else if (assistantLibraryState.view === 'fav') title = '常用专业助手';
+            else if (assistantLibraryState.view.indexOf('tag:') === 0) title = assistantLibraryState.view.slice(4);
+            if (titleEl) titleEl.textContent = title;
+            const items = sortAssistantItems(getAssistantLibraryViewItems());
+            const countEl = document.getElementById('assistantLibraryCount');
+            if (countEl) countEl.textContent = '共 ' + items.length + ' 个';
+            const hintEl = document.getElementById('assistantLibraryHint');
+            if (hintEl) hintEl.textContent = ASSISTANT_LIBRARY_SORT_HINTS[assistantHubState.sort] || ASSISTANT_LIBRARY_SORT_HINTS.recommended;
+            if (!items.length) {
+                listEl.innerHTML = '<div class="assistant-library-empty"><i class="fas fa-search"></i><span>没有找到匹配的专业助手，换个关键词或筛选条件试试。</span></div>';
+                return;
+            }
+            listEl.innerHTML = items.map(function (a) {
+                const selected = currentSelection.task === a.key;
+                const fav = assistantHubState.favs.indexOf(a.key) >= 0;
+                return '<div class="assistant-library-row' + (selected ? ' is-selected' : '') + '" data-assistant="' + a.key + '">' +
+                    '<button type="button" class="assistant-library-row-main" onclick="selectAssistantFromLibrary(\'' + a.key + '\')">' +
+                        '<span class="assistant-icon ' + a.tone + '"><i class="fas ' + a.icon + '"></i></span>' +
+                        '<span class="assistant-library-row-copy">' +
+                            '<span class="assistant-library-row-title"><span class="assistant-library-row-name">' + a.key + '</span><span class="assistant-library-row-tag">' + a.tag + '</span>' + (selected ? '<span class="assistant-badge selected">本次已选</span>' : '') + '</span>' +
+                            '<span class="assistant-library-row-desc">' + a.desc + '</span>' +
+                        '</span>' +
+                    '</button>' +
+                    '<button type="button" class="assistant-library-star' + (fav ? ' is-fav' : '') + '" title="' + (fav ? '取消常用' : '设为常用') + '" onclick="toggleAssistantFavorite(\'' + a.key + '\', event)"><i class="' + (fav ? 'fas' : 'far') + ' fa-star"></i></button>' +
+                '</div>';
+            }).join('');
+        }
+
+        function openAssistantLibrary() {
+            ensureAssistantHubState();
+            assistantLibraryState.open = true;
+            assistantLibraryState.view = 'all';
+            assistantLibraryState.query = '';
+            const search = document.getElementById('assistantLibrarySearch');
+            if (search) search.value = '';
+            const sort = document.getElementById('assistantLibrarySort');
+            if (sort) sort.value = assistantHubState.sort;
+            const modal = document.getElementById('assistantLibraryModal');
+            if (modal) modal.classList.add('open');
+            renderAssistantLibrary();
+            if (search) setTimeout(function () { search.focus(); }, 30);
+        }
+
+        function closeAssistantLibrary() {
+            assistantLibraryState.open = false;
+            const modal = document.getElementById('assistantLibraryModal');
+            if (modal) modal.classList.remove('open');
+        }
+
+        function setAssistantLibraryView(view) {
+            assistantLibraryState.view = view;
+            renderAssistantLibrary();
+        }
+
+        function setAssistantLibrarySort(value) {
+            assistantHubState.sort = value;
+            renderAssistantHub();
+            renderAssistantLibrary();
+        }
+
+        function selectAssistantFromLibrary(key) {
+            const a = CHATBOT_ASSISTANT_MAP[key];
+            if (!a) return;
+            if (currentSelection.task !== key) selectTask(key, a.group);
+            closeAssistantLibrary();
+            const field = document.getElementById('inputField');
+            if (field) field.focus();
+        }
+
+        function initAssistantHub() {
+            ensureAssistantHubState();
+            const search = document.getElementById('assistantSearchInput');
+            if (search) {
+                search.addEventListener('input', function () {
+                    assistantHubState.query = this.value;
+                    assistantHubState.expanded = false;
+                    renderAssistantExplore();
+                });
+            }
+            const librarySearch = document.getElementById('assistantLibrarySearch');
+            if (librarySearch) {
+                librarySearch.addEventListener('input', function () {
+                    assistantLibraryState.query = this.value;
+                    renderAssistantLibrary();
+                });
+            }
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && assistantLibraryState.open) closeAssistantLibrary();
+            });
+            const commonGrid = document.getElementById('assistantCommonGrid');
+            if (commonGrid) {
+                commonGrid.addEventListener('dragover', onAssistantDragOver);
+                commonGrid.addEventListener('drop', onAssistantDrop);
+                commonGrid.addEventListener('dragleave', function (e) {
+                    if (!commonGrid.contains(e.relatedTarget)) clearAssistantDropMarkers();
+                });
+            }
+            const field = document.getElementById('inputField');
+            if (field) {
+                field.addEventListener('keydown', function (e) {
+                    if (e.key === '/' && field.value === '' && !e.isComposing) {
+                        e.preventDefault();
+                        openAssistantLibrary();
+                    }
+                });
+            }
+            renderAssistantHub();
+        }
+
+        // 首页左下角用户头像：取姓名后 1~2 字（两字名取后一字，三字及以上取后两字）
+        function renderUserAvatarInitial() {
+            const nameEl = document.querySelector('.as-user-name');
+            const avatar = document.querySelector('.as-user-avatar');
+            if (!nameEl || !avatar) return;
+            const name = nameEl.textContent.trim();
+            if (!name) return;
+            avatar.textContent = name.length <= 2 ? name.slice(-1) : name.slice(-2);
+        }
 
         function selectTask(taskName, taskType) {
             currentSelection.task = taskName;
@@ -4172,7 +5963,7 @@
             
             // 更新输入框指令
             const inputField = document.getElementById('inputField');
-            inputField.placeholder = taskPlaceholders[taskName] || '请输入您的需求……';
+            inputField.placeholder = DEFAULT_ASSISTANT_PLACEHOLDER;
             
             // V1.3.37: 任务与案件可同时携带——保留案件入口与已选案件；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
@@ -4182,6 +5973,8 @@
             updateSendButtonState();
             
             closeTaskSelector();
+            rememberRecentAssistant(taskName);
+            renderAssistantHub();
         }
 
         function clearTask() {
@@ -4191,7 +5984,7 @@
             document.getElementById('taskBtn').classList.remove('active');
             
             // 恢复默认指令
-            document.getElementById('inputField').placeholder = '请选择任务类型，我会为您提供帮助……';
+            document.getElementById('inputField').placeholder = DEFAULT_ASSISTANT_PLACEHOLDER;
             
             // V1.3.37: 案件入口常驻，清除任务时不再切换其显示状态；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
@@ -4200,6 +5993,7 @@
             
             // 更新发送按钮状态
             updateSendButtonState();
+            renderAssistantHub();
         }
 
         // ===== 案由选择器 =====
@@ -4372,6 +6166,7 @@
         // 显示聊天消息页面
         function showChatPage() {
             document.getElementById('welcomePage').style.display = 'none';
+            document.querySelector('.chat-page').classList.remove('welcome-mode');
             document.getElementById('chatMessages').style.display = 'block';
             // 注意：标题由 generateChatTitle 函数动态生成，不要在这里硬编码
             
@@ -7114,7 +8909,7 @@
             
             // 更新输入框指令
             const inputField = document.getElementById('inputField');
-            inputField.placeholder = taskPlaceholders[taskName] || '请输入您的需求……';
+            inputField.placeholder = DEFAULT_ASSISTANT_PLACEHOLDER;
             
             // V1.3.37: 任务与案件可同时携带——保留案件入口与已选案件；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
@@ -7942,7 +9737,7 @@
             
             // 更新输入框指令
             const inputField = document.getElementById('inputField');
-            inputField.placeholder = taskPlaceholders[taskName] || '请输入您的需求……';
+            inputField.placeholder = DEFAULT_ASSISTANT_PLACEHOLDER;
             
             // V1.3.37: 任务与案件可同时携带——保留案件入口与已选案件；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
@@ -7972,7 +9767,7 @@
             
             // 更新输入框指令
             const inputField = document.getElementById('inputField');
-            inputField.placeholder = taskPlaceholders[taskName] || '请输入您的需求……';
+            inputField.placeholder = DEFAULT_ASSISTANT_PLACEHOLDER;
             
             // V1.3.37: 任务与案件可同时携带——保留案件入口与已选案件；案由入口保持隐藏
             document.getElementById('causeWrapper').style.display = 'none';
@@ -8006,6 +9801,9 @@
 
         // 初始化页面
         document.addEventListener('DOMContentLoaded', function() {
+            // V1.3.40: 初始化专业助手目录与头像后显示欢迎页
+            initAssistantHub();
+            renderUserAvatarInitial();
             // 默认显示欢迎页面
             showWelcomePage();
 
