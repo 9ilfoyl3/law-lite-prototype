@@ -11,8 +11,11 @@
     <link rel="stylesheet" href="../css/common.css?v=3" data-page-node-id="vlazBi3AhrbE7km2ZuH1Rx">
     <style>
         /* ===== Page Layout ===== */
+        /* v1.116: 整页贴合视口，避免精修面板头部/输入区被内容撑出同屏 */
+        body { height: 100vh; overflow: hidden; }
         .case-detail-page {
             flex: 1;
+            min-height: 0;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -974,6 +977,8 @@
         }
         .aiq-view-head i { color: var(--accent-primary); margin-right: 6px; }
         .aiq-view-head-left { display: flex; align-items: center; gap: 14px; }
+        .aiq-view-head-right { display: flex; align-items: center; gap: 8px; }
+        .aiq-new-chat-btn { border-color: var(--accent-primary); color: var(--accent-primary); }
         /* v1.95: 会话栏折叠/展开入口 */
         .aiq-history-toggle {
             display: inline-flex; align-items: center; gap: 5px;
@@ -1027,13 +1032,6 @@
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
         }
         .aiq-session-bar.open { display: flex; }
-        .aiq-new-session-btn {
-            margin: 10px 8px 6px; padding: 8px;
-            border: 1px solid var(--accent-primary); border-radius: 6px;
-            background: var(--accent-primary); color: #fff;
-            font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit;
-        }
-        .aiq-new-session-btn:hover { opacity: 0.88; }
         .aiq-session-list { flex: 1; overflow-y: auto; padding: 4px 8px 10px; }
         .aiq-session-item {
             padding: 8px 9px; border-radius: 6px; margin-bottom: 4px;
@@ -1109,10 +1107,10 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             min-height: 100%;
             text-align: center;
-            padding: 20px 0;
+            padding: 20px 0 24px;
         }
         .aiq-empty-icon {
             width: 56px;
@@ -1147,8 +1145,50 @@
             background: var(--accent-light);
             color: var(--accent-primary);
             font-size: 12px;
-            margin-bottom: 28px;
+            margin-bottom: 22px;
         }
+        /* v1.3: 空态 4 类办案场景卡片 + 预设引导提示语 */
+        .aiq-guide-label {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+        .aiq-guide-cards {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+        .aiq-guide-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 14px 6px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+        .aiq-guide-card > i { font-size: 20px; color: var(--text-secondary); margin-bottom: 2px; }
+        .aiq-guide-card-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .aiq-guide-card-desc { font-size: 12px; color: var(--text-muted); }
+        .aiq-guide-card:hover { border-color: var(--accent-primary); }
+        .aiq-guide-card.active {
+            border-color: var(--accent-primary);
+            background: var(--accent-light);
+            box-shadow: inset 0 0 0 1px var(--accent-primary);
+        }
+        .aiq-guide-card.active > i,
+        .aiq-guide-card.active .aiq-guide-card-name { color: var(--accent-primary); }
         .aiq-suggest-title {
             width: 100%;
             display: flex;
@@ -1184,10 +1224,25 @@
             border-color: var(--accent-primary);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
         }
-        .aiq-suggest-item i { color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
+        .aiq-suggest-item > i { color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
         /* ---- 对话流 ---- */
         .aiq-msg { margin-bottom: 20px; }
         .aiq-msg.user { display: flex; justify-content: flex-end; }
+        /* v1.4: 提问气泡 hover 显示星标一键收藏（负边距不占常驻空间） */
+        .aiq-msg-user-wrap { display: inline-flex; align-items: flex-start; max-width: 82%; }
+        .aiq-msg-fav {
+            flex-shrink: 0; width: 26px; height: 26px; margin-top: 2px; margin-right: -32px;
+            border: 1px solid var(--border-color); border-radius: 6px;
+            background: var(--bg-primary); color: var(--text-muted);
+            font-size: 12px; cursor: pointer; font-family: inherit;
+            display: inline-flex; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.15s, margin-right 0.15s, color 0.15s;
+        }
+        .aiq-msg.user:hover .aiq-msg-fav,
+        .aiq-msg-fav:focus-visible,
+        .aiq-msg-fav.active { opacity: 1; margin-right: 6px; }
+        .aiq-msg-fav:hover { color: #f59e0b; border-color: #f59e0b; }
+        .aiq-msg-fav.active { color: #f59e0b; border-color: #fcd34d; background: #fffbeb; }
         .aiq-msg-bubble {
             max-width: 82%;
             padding: 10px 14px;
@@ -1198,6 +1253,7 @@
             word-break: break-word;
         }
         .aiq-msg.user .aiq-msg-bubble {
+            max-width: 100%;
             background: var(--accent-primary);
             color: #fff;
             border-bottom-right-radius: 4px;
@@ -2321,31 +2377,38 @@
         .polish-panel-title div { display: flex; flex-direction: column; min-width: 0; }
         .polish-panel-title strong { font-size: 13px; color: var(--text-primary); font-weight: 500; }
         .polish-panel-title small { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .polish-panel-close {
+        .polish-panel-head-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+        .polish-panel-icon-btn, .polish-panel-close {
             border: none; background: transparent; color: var(--text-muted);
-            cursor: pointer; font-size: 14px; padding: 4px 6px; border-radius: 4px;
+            cursor: pointer; font-size: 14px; padding: 5px 7px; border-radius: 5px;
         }
-        .polish-panel-close:hover { background: var(--bg-secondary); color: var(--text-primary); }
+        .polish-panel-icon-btn:hover, .polish-panel-close:hover { background: var(--bg-secondary); color: var(--text-primary); }
         .polish-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 14px; }
-        .polish-empty { text-align: center; padding: 42px 12px; color: var(--text-secondary); }
+        .polish-empty { text-align: center; padding: 48px 12px 24px; color: var(--text-secondary); }
         .polish-empty-icon {
-            width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%;
+            width: 44px; height: 44px; margin: 0 auto 14px; border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             background: var(--accent-light); color: var(--accent-primary); font-size: 17px;
         }
-        .polish-empty-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
-        .polish-empty-desc { font-size: 12px; line-height: 1.7; margin-top: 6px; }
+        .polish-empty-title { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+        .polish-empty-desc { font-size: 12px; line-height: 1.8; margin-top: 8px; }
         .polish-empty-scope {
-            display: inline-flex; align-items: center; gap: 5px; margin-top: 10px;
-            padding: 3px 9px; border: 1px solid var(--border-color); border-radius: 12px;
+            display: inline-flex; align-items: center; gap: 5px; margin-top: 12px;
+            padding: 4px 10px; border-radius: 12px; background: var(--bg-secondary);
             font-size: 11px; color: var(--text-muted);
         }
-        .polish-empty-try { margin-top: 26px; font-size: 11px; color: var(--text-muted); text-align: left; }
+        .polish-empty-try {
+            margin-top: 34px; font-size: 11px; color: var(--text-muted); text-align: left;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .polish-empty-try i { font-size: 11px; color: var(--text-muted); }
         .polish-sample-chip {
-            display: block; width: 100%; margin-top: 7px; padding: 9px 10px; text-align: left;
-            border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary);
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            width: 100%; margin-top: 8px; padding: 12px 12px; text-align: left;
+            border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-secondary);
             color: var(--text-secondary); font-size: 12px; font-family: inherit; cursor: pointer;
         }
+        .polish-sample-chip i { color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
         .polish-sample-chip:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
         .polish-msg { display: flex; gap: 8px; margin-bottom: 14px; }
         .polish-msg.user { flex-direction: row-reverse; }
@@ -2371,24 +2434,30 @@
         }
         .polish-suggestion-accept:hover:not(:disabled) { background: var(--accent-primary); color: #fff; }
         .polish-suggestion-accept:disabled { opacity: .6; cursor: default; }
-        .polish-panel-input {
-            flex-shrink: 0; border-top: 1px solid var(--border-color); padding: 10px 12px 6px;
+        .polish-panel-input { flex-shrink: 0; padding: 8px 12px 0; }
+        .polish-input-card {
+            border: 1px solid var(--border-color); border-radius: 12px;
+            background: var(--bg-primary); padding: 8px 10px 6px;
         }
+        .polish-input-card:focus-within { border-color: var(--accent-primary); }
         .polish-panel-input textarea {
-            width: 100%; box-sizing: border-box; resize: none; min-height: 44px; max-height: 110px;
-            padding: 9px 10px; border: 1px solid var(--border-color); border-radius: 7px;
-            background: var(--bg-secondary); color: var(--text-primary); font-size: 12px;
+            width: 100%; box-sizing: border-box; resize: none; min-height: 48px; max-height: 110px;
+            padding: 2px 2px 6px; border: none; outline: none;
+            background: transparent; color: var(--text-primary); font-size: 12px;
             font-family: inherit; line-height: 1.6;
         }
-        .polish-panel-input textarea:focus { border-color: var(--accent-primary); outline: none; }
+        .polish-input-bar { display: flex; align-items: center; justify-content: space-between; }
+        .polish-input-attach {
+            border: none; background: transparent; color: var(--text-muted);
+            cursor: pointer; font-size: 14px; padding: 4px 5px; border-radius: 5px;
+        }
+        .polish-input-attach:hover { color: var(--accent-primary); background: var(--bg-secondary); }
         .polish-send-btn {
-            float: right; margin-top: 6px; width: 28px; height: 28px; border: none; border-radius: 50%;
+            width: 28px; height: 28px; border: none; border-radius: 50%;
             background: var(--accent-primary); color: #fff; cursor: pointer; font-size: 12px;
         }
-        .polish-send-btn:disabled { opacity: .5; cursor: not-allowed; }
-        .polish-panel-foot {
-            clear: both; padding: 8px 12px 10px; font-size: 11px; color: var(--text-muted); text-align: center;
-        }
+        .polish-send-btn:disabled { background: var(--accent-light); color: var(--accent-primary); opacity: .8; cursor: not-allowed; }
+        .polish-panel-foot { padding: 8px 12px 10px; font-size: 11px; color: var(--text-muted); text-align: center; }
 
         .result-tabs {
             display: flex;
@@ -4597,8 +4666,11 @@
                                 <button type="button" class="aiq-view-back" onclick="backToGenView()" title="返回文书生成视图"><i class="fas fa-arrow-left"></i> 返回文书生成</button>
                                 <span><i class="fas fa-comments"></i> AI问答 · 基于本案材料</span>
                             </div>
-                            <!-- v1.96: 会话浮框开合入口（唯一入口，位于右侧，默认关闭） -->
-                            <button type="button" class="aiq-history-toggle" id="aiqHistoryToggleBtn" onclick="toggleAiChatSessionBar()" title="展开历史对话列表"><i class="fas fa-history"></i> 历史对话</button>
+                            <!-- v1.115: 右侧两入口——「+ 新对话」一步直达（区别于左侧全局「新建对话 Ctrl+K」），「历史对话」浮框默认折叠 -->
+                            <div class="aiq-view-head-right">
+                                <button type="button" class="aiq-history-toggle aiq-new-chat-btn" id="aiqNewSessionBtn" onclick="createAiChatSession()" title="新建本案 AI 助手对话"><i class="fas fa-plus"></i> 新对话</button>
+                                <button type="button" class="aiq-history-toggle" id="aiqHistoryToggleBtn" onclick="toggleAiChatSessionBar()" title="展开历史对话列表"><i class="fas fa-history"></i> 历史对话</button>
+                            </div>
                         </div>
                         <div class="aiq-shell">
                             <div class="aiq-wrap">
@@ -4620,11 +4692,12 @@
                                         </button>
                                     </div>
                                     <div class="aiq-input-box">
-                                        <button type="button" class="aiq-input-mini-btn" onclick="insertAiChatMention()" title="插入 @ 引用材料"><i class="fas fa-plus"></i></button>
+                                        <!-- v1.115: 加号改为上传附件（复用本案上传弹窗），替换 v1.99 的 @ 占位实现 -->
+                                        <button type="button" class="aiq-input-mini-btn" onclick="openUploadModal()" title="上传附件"><i class="fas fa-plus"></i></button>
                                         <!-- v1.100: 原第二个图标误为「常用问题」（上方已有管理入口），改为【选择知识库】 -->
                                         <button type="button" class="aiq-input-mini-btn" id="aiqKbBtn" onclick="toggleAiChatKbPanel(event)" title="选择知识库"><i class="fas fa-book"></i><span class="aiq-kb-count" id="aiqKbCount" hidden>0</span></button>
                                         <textarea class="aiq-input" id="aiqInput" rows="1" maxlength="500"
-                                            placeholder="描述你要办的事，输入 @ 引用材料或知识库"
+                                            placeholder="描述你要办的事，AI 检索本案材料回答"
                                             onkeydown="onAiChatInputKeydown(event)"
                                             oninput="onAiChatInputInput()"></textarea>
                                         <button type="button" class="aiq-send-btn" id="aiqSendBtn" onclick="sendAiChatMessage()" disabled title="发送">
@@ -4637,11 +4710,8 @@
                                 </div>
                             </div>
                         </div>
-                        <!-- v1.96: 历史会话浮框（绝对定位、右对齐，默认关闭；不占中栏宽度） -->
+                        <!-- v1.96: 历史会话浮框（绝对定位、右对齐，默认关闭；v1.115 仅承载历史列表，新建入口移至头部） -->
                         <aside class="aiq-session-bar" id="aiqSessionBar">
-                            <button type="button" class="aiq-new-session-btn" onclick="createAiChatSession()" title="新建对话窗口">
-                                <i class="fas fa-plus"></i> 新建对话
-                            </button>
                             <div class="aiq-session-list" id="aiqSessionList"></div>
                         </aside>
                     </div>
@@ -4674,30 +4744,38 @@
                     </div>
                 </div>
 
-                <!-- v1.107: 同页右侧文书精修面板（与顶部「AI 助手」共用入口，未生成时不出现） -->
-                <aside class="polish-panel" id="polishPanel" aria-label="文书精修">
+                <!-- v1.107 / v1.116: 同页右侧精修面板（对齐实际系统「AI 助手」形态） -->
+                <aside class="polish-panel" id="polishPanel" aria-label="AI 助手">
                     <div class="polish-panel-head">
                         <div class="polish-panel-title">
                             <i class="fas fa-wand-magic-sparkles"></i>
-                            <div><strong>文书精修</strong><small id="polishDocName">当前文书</small></div>
+                            <div><strong>AI 助手</strong><small id="polishDocName">当前文书</small></div>
                         </div>
-                        <button type="button" class="polish-panel-close" onclick="closePolishPanel()" title="关闭精修面板"><i class="fas fa-times"></i></button>
+                        <div class="polish-panel-head-actions">
+                            <button type="button" class="polish-panel-icon-btn" onclick="newPolishChat()" title="新建精修对话"><i class="fas fa-square-plus"></i></button>
+                            <button type="button" class="polish-panel-close" onclick="closePolishPanel()" title="关闭精修面板"><i class="fas fa-times"></i></button>
+                        </div>
                     </div>
                     <div class="polish-panel-body" id="polishChatMessages">
                         <div class="polish-empty" id="polishEmpty">
                             <div class="polish-empty-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
-                            <div class="polish-empty-title">和 AI 一起打磨这份文书</div>
-                            <div class="polish-empty-desc">描述要改什么，AI 会对照本案材料给出具体修改，<br>你逐条确认后才写入文书</div>
-                            <span class="polish-empty-scope"><i class="fas fa-paperclip"></i> 本案材料已参与检索</span>
-                            <div class="polish-empty-try">试试这样问</div>
-                            <button type="button" class="polish-sample-chip" onclick="fillPolishSample()">把第一段当事人姓名改一下，并补充事实说理</button>
+                            <div class="polish-empty-title">和 AI 助手一起处理这份文书</div>
+                            <div class="polish-empty-desc">描述要改什么，AI 助手会对照本案材料给出具体修改，<br>你逐条确认后才写入文书</div>
+                            <span class="polish-empty-scope"><i class="fas fa-folder-open"></i> 本案材料已参与检索</span>
+                            <div class="polish-empty-try"><i class="fas fa-wand-magic-sparkles"></i> 试试这样问</div>
+                            <button type="button" class="polish-sample-chip" onclick="fillPolishSample()"><span>统一全文的当事人称谓与条款编号</span><i class="fas fa-undo"></i></button>
                         </div>
                     </div>
                     <div class="polish-panel-input">
-                        <textarea id="polishChatInput" rows="2" placeholder="说明要修改的内容，Enter 发送 / Shift+Enter 换行" onkeydown="handlePolishChatKeydown(event)"></textarea>
-                        <button type="button" class="polish-send-btn" id="polishSendBtn" onclick="sendPolishChat()" title="发送"><i class="fas fa-arrow-up"></i></button>
+                        <div class="polish-input-card">
+                            <textarea id="polishChatInput" rows="2" placeholder="告诉 AI 助手要做什么，Enter 发送 / Shift+Enter 换行" onkeydown="handlePolishChatKeydown(event)" oninput="updatePolishSendBtn()"></textarea>
+                            <div class="polish-input-bar">
+                                <button type="button" class="polish-input-attach" onclick="openUploadModal()" title="上传附件"><i class="fas fa-file-lines"></i></button>
+                                <button type="button" class="polish-send-btn" id="polishSendBtn" onclick="sendPolishChat()" title="发送" disabled><i class="fas fa-arrow-up"></i></button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="polish-panel-foot" id="polishPanelFoot">接受的修改会写入编辑器，点击顶部「保存」才落库</div>
+                    <div class="polish-panel-foot" id="polishPanelFoot">接受的修改会写入编辑器，需点顶部「保存」才落库</div>
                 </aside>
             </div>
         </div>
@@ -5017,7 +5095,7 @@
     <script src="../js/law-library.js?v=1"></script>
     <!-- V1.2.10: 案件信息编辑弹框公共组件（详情页内弹出，不跳列表页） -->
     <script src="../js/case-edit-dialog.js?v=1"></script>
-    <script src="../js/case-files.js?v=186"></script>
+    <script src="../js/case-files.js?v=193"></script>
     <script>
         // 退出登录（入口位于左侧导航栏底部头像菜单）
         function logout() {

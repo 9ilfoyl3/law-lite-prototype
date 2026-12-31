@@ -1396,16 +1396,18 @@ function openPolishPanel() {
     // v1.108: 精修笔记时底部提示改为覆盖口径，与生成文书精修区分
     const foot = document.getElementById('polishPanelFoot');
     if (foot) foot.textContent = isNotePolishMode
-        ? '接受的修改会写入笔记，点击顶部「保存」覆盖该笔记'
-        : '接受的修改会写入编辑器，点击顶部「保存」才落库';
+        ? '接受的修改会写入笔记，需点顶部「保存」覆盖该笔记'
+        : '接受的修改会写入编辑器，需点顶部「保存」才落库';
     if (!polishChatInited) {
         polishChatInited = true;
         polishSuggestions = {};
     }
+    updatePolishSendBtn();
     refreshAiAssistantButton();
     setTimeout(function () {
         const input = document.getElementById('polishChatInput');
-        if (input) input.focus();
+        // v1.116: 聚焦但不滚动页面，避免打开面板时头部与空态被推出视口
+        if (input) input.focus({ preventScroll: true });
     }, 100);
 }
 
@@ -1436,11 +1438,41 @@ function closePolishPanel() {
     refreshAiAssistantButton();
 }
 
+// v1.116: 精修空态 HTML（右上角「新建对话」重置时复用，与实际系统一致）
+const POLISH_EMPTY_HTML = `
+    <div class="polish-empty" id="polishEmpty">
+        <div class="polish-empty-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <div class="polish-empty-title">和 AI 助手一起处理这份文书</div>
+        <div class="polish-empty-desc">描述要改什么，AI 助手会对照本案材料给出具体修改，<br>你逐条确认后才写入文书</div>
+        <span class="polish-empty-scope"><i class="fas fa-folder-open"></i> 本案材料已参与检索</span>
+        <div class="polish-empty-try"><i class="fas fa-wand-magic-sparkles"></i> 试试这样问</div>
+        <button type="button" class="polish-sample-chip" onclick="fillPolishSample()"><span>统一全文的当事人称谓与条款编号</span><i class="fas fa-undo"></i></button>
+    </div>`;
+
+// v1.116: 右上角「新建对话」——仅重置精修对话，不销毁中间文书编辑器正文
+function newPolishChat() {
+    const box = document.getElementById('polishChatMessages');
+    const input = document.getElementById('polishChatInput');
+    if (box) box.innerHTML = POLISH_EMPTY_HTML;
+    polishSuggestions = {};
+    if (input) { input.value = ''; input.style.height = 'auto'; }
+    updatePolishSendBtn();
+    showNotification('已新建精修对话', 'success');
+}
+
+function updatePolishSendBtn() {
+    const input = document.getElementById('polishChatInput');
+    const btn = document.getElementById('polishSendBtn');
+    if (!btn) return;
+    btn.disabled = !(input && input.value.trim()) || isDocGeneratingNow();
+}
+
 function fillPolishSample() {
     const input = document.getElementById('polishChatInput');
     if (!input) return;
-    input.value = '把第一段当事人姓名改一下，并补充事实说理';
+    input.value = '统一全文的当事人称谓与条款编号';
     input.focus();
+    updatePolishSendBtn();
 }
 
 function handlePolishChatKeydown(event) {
@@ -1492,7 +1524,7 @@ function sendPolishChat() {
                 '</div>';
         }).join('');
         appendPolishMsg('assistant', '已对照本案材料梳理出 ' + tips.length + ' 条修改建议，请逐条确认：' + cards);
-        if (sendBtn) sendBtn.disabled = false;
+        updatePolishSendBtn();
     }, 650);
 }
 
@@ -1510,7 +1542,7 @@ function acceptPolishSuggestion(sid) {
         resultContent = (resultContent || '') + '<p>' + escapeHtmlForElements(tip.text) + '</p>';
     }
     if (btn) { btn.disabled = true; btn.textContent = '已接受'; }
-    showNotification('修改已写入编辑器，点击顶部「保存」落库', 'success');
+    showNotification('修改已写入编辑器，需点顶部「保存」落库', 'success');
 }
 
 // v1.96: 历史会话浮框开合（右对齐、默认关闭；不持久化，每次进问答视图回到关闭态）
@@ -5811,6 +5843,8 @@ function confirmUpload() {
     saveBusinessSystems();
     renderMaterialTree();
     closeUploadModal();
+    // v1.115: 问答视图打开时同步刷新空态/检索范围（无材料 → 有材料）
+    if (aiChatDrawerOpen) renderAiChat();
     showNotification(`已上传 ${pendingUploadFiles.length} 个文件`, 'success');
 }
 
@@ -6890,6 +6924,42 @@ const AIQ_KB_OPTIONS = [
 ];
 let aiChatSelectedKbIds = [];
 let aiChatPendingSaveIdx = null;             // v1.101: 存笔记确认框待落库的回答索引（取消则不落库）
+// v1.3 / V1.2.37: 空态预设引导提示语（前端常量，不落盘；与 caseAssistant_aiChatFaqs 完全分离）
+const AIQ_PROMPT_GUIDES = [
+    {
+        key: 'review', name: '阅卷', desc: '速览·提取', icon: 'fa-book-open',
+        prompts: [
+            '梳理本案当事人及法律关系，生成案件概览',
+            '提取起诉状与答辩状中的核心事实主张和时间线',
+            '汇总证据清单，标明每份证据的证明目的与争议点'
+        ]
+    },
+    {
+        key: 'analysis', name: '研判', desc: '分析·推演', icon: 'fa-balance-scale',
+        prompts: [
+            '归纳本案争议焦点，逐一列出双方主要论点',
+            '结合本案事实与法条，分析可能的裁判思路与风险点',
+            '检索与本案案情相近的参考案例，提炼裁判规则'
+        ]
+    },
+    {
+        key: 'hearing', name: '庭审', desc: '提纲·询问', icon: 'fa-gavel',
+        prompts: [
+            '根据争议焦点生成庭审发问提纲，标注发问目的',
+            '针对双方证据的薄弱点，列出需当庭核实的问题',
+            '整理需重点查明的案件事实与举证责任分配'
+        ]
+    },
+    {
+        key: 'document', name: '文书', desc: '仿写·精修', icon: 'fa-pen-fancy',
+        prompts: [
+            '基于本案材料起草裁判文书的事实认定部分',
+            '检查法条引用是否准确、与本案事实是否对应',
+            '将这段论证改写得更严谨简洁，并说明理由'
+        ]
+    }
+];
+let aiChatPromptGuideKey = 'review';         // 仅内存态，刷新/重进问答视图回「阅卷」
 
 function getAiChatCaseId() {
     return (typeof caseItem !== 'undefined' && caseItem && caseItem.id) ? caseItem.id : '__none__';
@@ -6998,6 +7068,7 @@ function openAiChatDrawer() {
         loadCaseAiChatSessions();
     }
     // v1.98: 每次进入问答视图默认新建一条空对话（历史会话保留在【历史对话】浮框中可切换）
+    aiChatPromptGuideKey = 'review'; // v1.3: 空态引导语回到默认「阅卷」
     ensureFreshAiChatSession();
     // 三抽屉互斥：同一时刻只打开一个（要件抽屉生成模式下不被打断，口径与法条抽屉一致）
     if (caseElementsDrawerOpen && !drawerGenerateMode) closeElementsDrawer();
@@ -7064,6 +7135,7 @@ function createAiChatSession(options = {}) {
     aiChatSessions.unshift(sess);
     aiChatCurrentId = sess.id;
     aiChatMessages = sess.messages;
+    aiChatPromptGuideKey = 'review'; // v1.3: 新建对话回到默认「阅卷」场景
     persistAiChatSessions();
     renderAiChatSessions();
     renderAiChat();
@@ -7167,6 +7239,26 @@ function removeAiChatFaq(idx) {
     renderAiChatFaqManageList();
     renderAiChatFaqBar();
     if (aiChatDrawerOpen) renderAiChat();
+}
+
+// v1.4: 提问气泡一键收藏/取消收藏为常用问题（复用同一数组，不新增字段）
+function toggleAiChatFaqFromMessage(idx) {
+    const msg = aiChatMessages[idx];
+    if (!msg || msg.role !== 'user' || !msg.content) return;
+    const q = msg.content.trim();
+    if (!q) return;
+    const faqs = loadAiChatFaqs();
+    const i = faqs.indexOf(q);
+    if (i >= 0) faqs.splice(i, 1);
+    else faqs.push(q);
+    saveAiChatFaqs(faqs);
+    renderAiChatFaqManageList();
+    renderAiChatFaqBar();
+    const body = document.getElementById('aiqBody');
+    const scrollTop = body ? body.scrollTop : 0;
+    renderAiChat();
+    if (body) body.scrollTop = scrollTop;
+    showNotification(i >= 0 ? '已从常用问题移除' : '已收藏为常用问题', 'success');
 }
 
 // ---- v1.100: 选择知识库（浮层多选，仅内存态；不新增 localStorage 键） ----
@@ -7286,6 +7378,8 @@ function buildAiChatEmptyHtml() {
     const parsingTip = isAiChatParsing()
         ? '<div class="aiq-empty-desc" style="color:#b45309;">材料解析中，稍后可检索；也可以先提问</div>'
         : '';
+    // v1.3: 空态改为系统预设 4 类 × 3 条引导提示语，不再读用户自定义常用问题
+    const guide = AIQ_PROMPT_GUIDES.find(g => g.key === aiChatPromptGuideKey) || AIQ_PROMPT_GUIDES[0];
     return `
         <div class="aiq-empty">
             <div class="aiq-empty-icon"><i class="fas fa-comments"></i></div>
@@ -7293,9 +7387,18 @@ function buildAiChatEmptyHtml() {
             <div class="aiq-empty-desc">提出疑问，AI 检索本案材料，回答您。</div>
             ${parsingTip}
             <div class="aiq-scope-hint"><i class="fas fa-paperclip"></i> ${escapeHtmlForElements(getAiChatScopeText())}</div>
-            <div class="aiq-suggest-title"><i class="fas fa-lightbulb"></i> 常用问题</div>
+            <div class="aiq-guide-label"><i class="fas fa-th-large"></i> 办案场景 · 选一个开始</div>
+            <div class="aiq-guide-cards">
+                ${AIQ_PROMPT_GUIDES.map(g => `
+                    <button type="button" class="aiq-guide-card${g.key === guide.key ? ' active' : ''}" onclick="switchAiChatPromptGuide('${g.key}')" title="${escapeHtmlForElements(g.desc)}">
+                        <i class="fas ${g.icon}"></i>
+                        <span class="aiq-guide-card-name">${escapeHtmlForElements(g.name)}</span>
+                        <span class="aiq-guide-card-desc">${escapeHtmlForElements(g.desc)}</span>
+                    </button>`).join('')}
+            </div>
+            <div class="aiq-suggest-title"><i class="fas fa-lightbulb"></i> ${escapeHtmlForElements(guide.name)} · 试试这样问</div>
             <div class="aiq-suggest-list">
-                ${loadAiChatFaqs().map(q => `
+                ${guide.prompts.map(q => `
                     <button type="button" class="aiq-suggest-item" onclick="askAiChat('${escapeJsString(q)}')">
                         <span>${escapeHtmlForElements(q)}</span>
                         <i class="fas fa-arrow-up-right-from-square"></i>
@@ -7304,9 +7407,23 @@ function buildAiChatEmptyHtml() {
         </div>`;
 }
 
+// v1.3: 空态场景卡片切换（仅重渲染空态，不触碰会话与常用问题）
+function switchAiChatPromptGuide(key) {
+    if (!AIQ_PROMPT_GUIDES.some(g => g.key === key)) return;
+    aiChatPromptGuideKey = key;
+    const body = document.getElementById('aiqBody');
+    if (body && aiChatMessages.length === 0) body.innerHTML = buildAiChatEmptyHtml();
+}
+
 function buildAiChatMessageHtml(msg, idx) {
     if (msg.role === 'user') {
-        return `<div class="aiq-msg user"><div class="aiq-msg-bubble">${escapeHtmlForElements(msg.content)}</div></div>`;
+        const isFav = loadAiChatFaqs().indexOf(msg.content) >= 0;
+        return `<div class="aiq-msg user">
+            <div class="aiq-msg-user-wrap">
+                <button type="button" class="aiq-msg-fav${isFav ? ' active' : ''}" onclick="toggleAiChatFaqFromMessage(${idx})" title="${isFav ? '移出常用问题' : '收藏为常用问题'}"><i class="fas fa-star"></i></button>
+                <div class="aiq-msg-bubble">${escapeHtmlForElements(msg.content)}</div>
+            </div>
+        </div>`;
     }
     const toolsHtml = (msg.toolNodes || []).map(t => {
         const done = t.state === 'done';
@@ -7448,17 +7565,6 @@ function onAiChatInputInput() {
         ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
     }
     updateAiChatSendBtn();
-}
-// v1.99: 输入框「+」——在光标处插入 @，提示用户引用材料/知识库
-function insertAiChatMention() {
-    const ta = document.getElementById('aiqInput');
-    if (!ta) return;
-    const start = (typeof ta.selectionStart === 'number') ? ta.selectionStart : ta.value.length;
-    const end = (typeof ta.selectionEnd === 'number') ? ta.selectionEnd : start;
-    ta.value = ta.value.slice(0, start) + '@' + ta.value.slice(end);
-    ta.focus();
-    ta.selectionStart = ta.selectionEnd = start + 1;
-    onAiChatInputInput();
 }
 function updateAiChatSendBtn() {
     const ta = document.getElementById('aiqInput');
